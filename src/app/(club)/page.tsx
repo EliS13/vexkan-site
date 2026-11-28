@@ -33,6 +33,7 @@ import {
   ProgramComparison,
 } from "@/components/club/CompetitionLadder";
 import { EventsCalendar } from "@/components/club/EventsCalendar";
+import { HostedEventSection } from "@/components/club/HostedEventSection";
 import { fetchAlbertaEvents, fetchSignatureEvents } from "@/lib/vexEvents";
 
 export const metadata: Metadata = {
@@ -109,6 +110,9 @@ export default async function HomePage() {
           />
         </div>
       </div>
+
+      {/* The club's own next event. Removes itself once the event is over. */}
+      <HostedEventSection />
 
       {/*
        * First real section on the page, because it is the thing a visitor can
