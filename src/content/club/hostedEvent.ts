@@ -23,8 +23,8 @@ export const hostedEvent = {
   startsAt: "2026-12-22T14:00:00-07:00",
   endsAt: "2026-12-22T16:00:00-07:00",
 
-  venue: "Crowfoot Library",
-  address: "8665 Nose Hill Drive NW, Calgary, AB T3G 5T3",
+  venue: "Dalhousie Community Centre",
+  address: "5432 Dalhart Road NW, Calgary, AB T3A 1V6",
 
   details: [
     "Learn from VexKan team members, form a team on site, and compete in a friendly robotics tournament.",
@@ -32,12 +32,12 @@ export const hostedEvent = {
   ],
 
   flyer: {
-    src: "/events/vex-iq-tournament-2026-12-22.jpg",
-    width: 1091,
-    height: 1441,
+    src: "/events/vex-iq-tournament-2026-12-22-dalhousie.jpg",
+    width: 1086,
+    height: 1448,
     alt:
       "Flyer for the VEX IQ Robotics Tournament hosted by VexKan Robotics Club and Ecssen Career School: " +
-      "Tuesday, December 22, 2026, 2:00–4:00 PM at Crowfoot Library, 8665 Nose Hill Drive NW, Calgary. " +
+      "Tuesday, December 22, 2026, 2:00–4:00 PM at Dalhousie Community Centre, 5432 Dalhart Road NW, Calgary. " +
       "Open to Grades 1–12. Beginners welcome!",
   },
 
