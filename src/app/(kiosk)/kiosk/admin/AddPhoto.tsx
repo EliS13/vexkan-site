@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { cropFace, detectOne, grabFrame, loadFaceEngine } from "@/lib/kiosk/face";
 import { useTapGuard } from "@/lib/kiosk/tapGuard";
-import { saveDescriptors } from "@/lib/kiosk/faceStore";
+import { saveEnrollment } from "@/lib/kiosk/faceBackend";
 import { useCamera } from "@/lib/kiosk/useCamera";
 import { CameraGate } from "../CameraGate";
 import { CaptureStack } from "../CaptureStack";
@@ -35,8 +35,11 @@ export function AddPhoto({
   onSave,
   onClose,
   busy,
+  passcode,
 }: {
   member: Member;
+  /** The admin screen's passcode, which the home face server also asks for before saving. */
+  passcode: string;
   onSave: (photoUrl: string) => Promise<void>;
   onClose: () => void;
   busy: boolean;
@@ -88,15 +91,19 @@ export function AddPhoto({
       // The last capture is the one taken on "Smile", same as sign-up.
       await onSave(shots[shots.length - 1].photo);
       /*
-       * Templates land on this iPad only once the save succeeded, so a failed
+       * Templates are saved only once the photo save succeeded, so a failed
        * write never leaves a face matching a member whose photo was not stored.
        */
-      saveDescriptors(member, shots.map((s) => s.descriptor));
+      const warning = await saveEnrollment(member, shots.map((s) => s.descriptor), passcode);
+      if (warning) {
+        setError(warning);
+        return;
+      }
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save.");
     }
-  }, [onSave, onClose, shots, member]);
+  }, [onSave, onClose, shots, member, passcode]);
 
   const complete = shots.length >= CAPTURES;
 

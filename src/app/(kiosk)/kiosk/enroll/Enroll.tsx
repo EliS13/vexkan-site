@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { cropFace, detectOne, grabFrame, loadFaceEngine } from "@/lib/kiosk/face";
-import { saveDescriptors } from "@/lib/kiosk/faceStore";
+import { saveEnrollment } from "@/lib/kiosk/faceBackend";
 import { useCamera } from "@/lib/kiosk/useCamera";
 import { CameraGate } from "../CameraGate";
 import { CaptureStack } from "../CaptureStack";
@@ -143,14 +143,18 @@ export function Enroll({ initial }: { initial: KioskState }) {
         });
 
       /*
-       * Templates are written to this iPad only, once the member row exists and
-       * we have its id. They are never posted to the server: members.face_embedding
-       * stays null until written parent consent is actually in place.
+       * Templates are written once the member row exists and we have its id:
+       * to the home face server when this device can reach it, otherwise to
+       * this device. Never to the club's cloud database — members.face_embedding
+       * stays null, and children's face data stays in the house.
        *
        * Nothing to write without captures. That member signs in with the club
        * code instead of their face until somebody photographs them.
        */
-      if (withPhoto) saveDescriptors(body.member, shots.map((s) => s.descriptor));
+      const warning = withPhoto
+        ? await saveEnrollment(body.member, shots.map((s) => s.descriptor), passcode)
+        : null;
+      if (warning) setError(warning);
 
       setSaved(`${body.member.firstName} ${body.member.lastName}`);
       setRoster((n) => n + 1);
@@ -168,7 +172,7 @@ export function Enroll({ initial }: { initial: KioskState }) {
        * kiosk. `busy` stays true through the wait so the save cannot be fired
        * twice while the page is on its way out.
        */
-      setTimeout(() => window.location.assign("/"), 1200);
+      setTimeout(() => window.location.assign("/"), warning ? 5000 : 1200);
       return;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save.");

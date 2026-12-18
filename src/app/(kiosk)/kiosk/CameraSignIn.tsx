@@ -6,15 +6,9 @@ import { useCamera } from "@/lib/kiosk/useCamera";
 import { CameraGate } from "./CameraGate";
 import { Spinner, WORKING_BUTTON } from "./Spinner";
 import { nextPaint, useTapGuard } from "@/lib/kiosk/tapGuard";
-import { reconcile, adopt, saveDescriptors, descriptorsFor } from "@/lib/kiosk/faceStore";
-import { descriptorFromPhoto, planRecovery } from "@/lib/kiosk/faceRecovery";
-import {
-  identify,
-  voteAcrossFrames,
-  distanceToMember,
-  VERIFY_DISTANCE,
-  type MatchResult,
-} from "@/lib/kiosk/matching";
+import { faceBackend } from "@/lib/kiosk/faceBackend";
+import { descriptorFromPhoto } from "@/lib/kiosk/faceRecovery";
+import { voteAcrossFrames, VERIFY_DISTANCE, type MatchResult } from "@/lib/kiosk/matching";
 import { postJson, type SignInReply } from "@/lib/kiosk/postJson";
 import type { KioskState, Member } from "@/lib/kiosk/types";
 
@@ -51,7 +45,8 @@ function describeFailure(err: unknown): string {
  * an iPad where the roster has been photographed but this device has not seen
  * any of those faces needs neither: the photographs are enough to start from.
  */
-function unenrolledMessage(orphaned: number, fromPhotos: number): string {
+function unenrolledMessage(orphaned: number, fromPhotos: number, where: Where): string {
+  const place = where === "home" ? "the home face server" : "this device";
   const photos =
     fromPhotos === 0
       ? ""
@@ -59,10 +54,17 @@ function unenrolledMessage(orphaned: number, fromPhotos: number): string {
         ? " One member already has a sign-up photo their face can be read from."
         : ` ${fromPhotos} members already have a sign-up photo their face can be read from.`;
 
-  if (orphaned === 0) return `Nobody is enrolled on this iPad yet.${photos || " Sign members up first."}`;
+  if (orphaned === 0) return `Nobody is enrolled on ${place} yet.${photos || " Sign members up first."}`;
   return orphaned === 1
-    ? `This iPad has one face saved, but it belongs to somebody no longer on the roster.${photos}`
-    : `This iPad has ${orphaned} faces saved, but none of them match anybody on the roster.${photos}`;
+    ? `${cap(place)} has one face saved, but it belongs to somebody no longer on the roster.${photos}`
+    : `${cap(place)} has ${orphaned} faces saved, but none of them match anybody on the roster.${photos}`;
+}
+
+/** Where faces were looked up: the home face server, or this device's own storage. */
+type Where = "home" | "device";
+
+function cap(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 type Outcome = {
@@ -110,6 +112,13 @@ export function CameraSignIn({
    */
   const [stranded, setStranded] = useState(0);
   const [fromPhotos, setFromPhotos] = useState(0);
+  /**
+   * Whether the last lookup went to the home face server. Repairing from the
+   * photos there needs the organizer passcode, because it writes to faces every
+   * device in the house uses; on a lone device it never did.
+   */
+  const [where, setWhere] = useState<Where>("device");
+  const [repairCode, setRepairCode] = useState("");
 
   /* Greys the button the instant it is tapped and ignores taps until done. */
   const { pending: checking, run: guarded } = useTapGuard();
@@ -193,13 +202,15 @@ export function CameraSignIn({
        * carried into the match, because an id the database rejects fails the
        * whole batch with a message about a string being invalid.
        */
-      const { enrolled, orphaned } = reconcile(state.members);
-      const have = new Set(enrolled.map((f) => f.memberId));
+      const backend = await faceBackend();
+      setWhere(backend.kind);
+      const { enrolledIds, orphaned } = await backend.match(state.members, []);
+      const have = new Set(enrolledIds);
       const photographed = state.members.filter((m) => m.photoUrl && !have.has(m.id)).length;
-      setStranded(orphaned.length);
+      setStranded(orphaned);
       setFromPhotos(photographed);
-      if (enrolled.length === 0) {
-        setError(unenrolledMessage(orphaned.length, photographed));
+      if (enrolledIds.length === 0) {
+        setError(unenrolledMessage(orphaned, photographed, backend.kind));
         return;
       }
 
@@ -209,22 +220,28 @@ export function CameraSignIn({
        * face across frames is fragile when people move; asking "did this member
        * win a match in this frame" is not, and it is the question that matters.
        */
-      const perFrame: MatchResult[][] = [];
       let unknownFaces = 0;
       const rejected = new Set<string>();
 
+      const perFrameFaces: number[][][] = [];
       for (const frame of frames) {
         const faces = await detectAll(frame);
-        const results: MatchResult[] = [];
+        const descriptors: number[][] = [];
         for (const face of faces) {
           if (!face.quality.ok) {
             rejected.add(face.quality.reason);
             continue;
           }
-          results.push(identify(face.descriptor, enrolled));
+          descriptors.push(face.descriptor);
         }
-        perFrame.push(results);
+        perFrameFaces.push(descriptors);
       }
+
+      /* Every face in one request, then dealt back out to the frame it came from. */
+      const all = perFrameFaces.flat();
+      const { results } = all.length > 0 ? await backend.match(state.members, all) : { results: [] };
+      let next = 0;
+      const perFrame: MatchResult[][] = perFrameFaces.map((faces) => faces.map(() => results[next++]));
 
       // A face nobody could place, counted from the clearest frame only.
       const best = perFrame.reduce((a, b) => (b.length > a.length ? b : a), [] as MatchResult[]);
@@ -232,10 +249,10 @@ export function CameraSignIn({
 
       const matched: Member[] = [];
       const ambiguous: Member[] = [];
-      for (const face of enrolled) {
+      for (const memberId of enrolledIds) {
         const votes = perFrame.map(
           (frame) =>
-            frame.find((r) => r.memberId === face.memberId) ?? {
+            frame.find((r) => r.memberId === memberId) ?? {
               memberId: null,
               distance: Infinity,
               runnerUp: null,
@@ -244,7 +261,7 @@ export function CameraSignIn({
             },
         );
         const vote = voteAcrossFrames(votes, 1);
-        const member = memberById(face.memberId);
+        const member = memberById(memberId);
         if (!member) continue;
         if (vote.decision === "accept") matched.push(member);
         else if (vote.decision === "ambiguous") ambiguous.push(member);
@@ -288,8 +305,10 @@ export function CameraSignIn({
     setError(null);
     setStatus("Reading the sign-up photos…");
     try {
-      const { enrolled, orphaned } = reconcile(state.members);
-      const have = new Set(enrolled.map((f) => f.memberId));
+      const backend = await faceBackend();
+      setWhere(backend.kind);
+      const { enrolledIds } = await backend.match(state.members, []);
+      const have = new Set(enrolledIds);
 
       const photos: { memberId: string; descriptor: number[] }[] = [];
       let unreadable = 0;
@@ -305,28 +324,12 @@ export function CameraSignIn({
         else unreadable++;
       }
 
-      /* Stranded templates first, so anybody who really was enrolled here
-         keeps the five angles rather than being flattened to one. */
-      const { links } = planRecovery(orphaned, photos);
-      const reclaimed = adopt(
-        links.flatMap((link) => {
-          const member = memberById(link.memberId);
-          return member ? [{ orphanId: link.orphanId, member }] : [];
-        }),
-      );
-      const claimed = new Set(links.map((link) => link.memberId));
+      /* Stranded templates first, so anybody who really was enrolled keeps
+         the five angles rather than being flattened to one. */
+      const { reclaimed, seeded } = await backend.recover(state.members, photos, repairCode);
 
-      let seeded = 0;
-      for (const photo of photos) {
-        if (claimed.has(photo.memberId)) continue;
-        const member = memberById(photo.memberId);
-        if (!member) continue;
-        saveDescriptors(member, [photo.descriptor]);
-        seeded++;
-      }
-
-      const after = reconcile(state.members);
-      setStranded(after.orphaned.length);
+      const after = await backend.match(state.members, []);
+      setStranded(after.orphaned);
       setFromPhotos(0);
 
       const done = reclaimed + seeded;
@@ -356,7 +359,7 @@ export function CameraSignIn({
     } finally {
       setBusy(false);
     }
-  }, [memberById, state.members]);
+  }, [repairCode, state.members]);
 
   const runVerify = useCallback(async () => {
     if (mode.kind !== "verify") return;
@@ -364,10 +367,13 @@ export function CameraSignIn({
     try {
       /* Same repair as the group photo, so one tile is not stuck on a stale
          id while the group shot has already moved past it. */
-      reconcile(state.members);
-      const mine = descriptorsFor(mode.member.id);
-      if (mine.length === 0) {
-        setError(`${mode.member.firstName} is not enrolled on this iPad yet.`);
+      const backend = await faceBackend();
+      setWhere(backend.kind);
+      const { enrolled } = await backend.verify(state.members, mode.member.id, null);
+      if (!enrolled) {
+        setError(
+          `${mode.member.firstName} is not enrolled on ${backend.kind === "home" ? "the home face server" : "this device"} yet.`,
+        );
         return;
       }
 
@@ -382,10 +388,8 @@ export function CameraSignIn({
          * rather than the stricter identification one. Confirming a single
          * person is a far easier question than picking them out of a roster.
          */
-        const d = distanceToMember(face.descriptor, {
-          memberId: mode.member.id,
-          descriptors: mine,
-        });
+        const { distance } = await backend.verify(state.members, mode.member.id, face.descriptor);
+        const d = distance ?? Infinity;
         closest = Math.min(closest, d);
         if (d < VERIFY_DISTANCE) hits++;
       }
@@ -464,11 +468,22 @@ export function CameraSignIn({
             * where somebody actually meets the problem: they tapped the group
             * photo and were told the faces on this iPad belong to nobody.
             */}
+          {(stranded > 0 || fromPhotos > 0) && where === "home" && (
+            <input
+              type="password"
+              inputMode="numeric"
+              value={repairCode}
+              onChange={(e) => setRepairCode(e.target.value)}
+              placeholder="Organizer passcode"
+              aria-label="Organizer passcode, to update the home face server"
+              className="mt-3 min-h-[44px] w-full rounded-lg border-2 border-k-berry bg-k-paper px-3 font-mono text-base text-k-ink"
+            />
+          )}
           {(stranded > 0 || fromPhotos > 0) && (
             <button
               type="button"
               onClick={recover}
-              disabled={busy}
+              disabled={busy || (where === "home" && repairCode.length === 0)}
               className="mt-3 min-h-[44px] w-full rounded-lg border-2 border-k-berry px-4 font-mono text-xs tracking-widest text-k-berry-ink uppercase disabled:opacity-40"
             >
               {busy ? "Reading…" : "Use the sign-up photos"}

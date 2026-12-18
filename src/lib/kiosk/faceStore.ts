@@ -3,7 +3,12 @@
 import type { EnrolledFace } from "./matching";
 
 /**
- * Where face descriptors live: this iPad, and nowhere else.
+ * Where face descriptors live when the home face server is not reachable:
+ * this device. When it is reachable, faceBackend.ts sends matching and
+ * enrollment there instead (face-server/README.md), and this store is the
+ * fallback plus whatever was enrolled before the server existed.
+ *
+ * Either way templates never go to the club's cloud database.
  *
  * The brief's position is that storing biometric templates for minors
  * server-side is a decision that needs written parent consent in place first,
@@ -204,3 +209,11 @@ export function forgetEveryone(): void {
 export function enrolledCount(): number {
   return Object.keys(read()).length;
 }
+
+/** Everything on this device, as stored, for copying up to the home face server. */
+export function exportEntries(): Record<string, Entry> {
+  return read();
+}
+
+/** How many members have a face saved on this device. */
+export const deviceFaceCount = enrolledCount;

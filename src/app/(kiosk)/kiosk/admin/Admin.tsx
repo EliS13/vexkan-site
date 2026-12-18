@@ -24,6 +24,7 @@ import {
 import { chooseMergeTarget } from "@/lib/kiosk/merge";
 import { postJson, type AdminReply } from "@/lib/kiosk/postJson";
 import { AddPhoto } from "./AddPhoto";
+import { FaceServerPanel } from "./FaceServerPanel";
 import type { Group, KioskState, Member } from "@/lib/kiosk/types";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -236,6 +237,8 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
 
       {tab === "roster" && (
       <>
+      <FaceServerPanel passcode={passcode} />
+
       <section>
         <h2 className="mb-2 font-serif text-xl font-semibold">Groups</h2>
         <ul className="mb-4 flex flex-col gap-2">
@@ -678,6 +681,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
         <AddPhoto
           member={photoFor}
           busy={busy}
+          passcode={passcode}
           onClose={() => setPhotoFor(null)}
           onSave={(photoUrl) =>
             send({ action: "setMemberPhoto", memberId: photoFor.id, photoUrl })

@@ -1,0 +1,7 @@
+{
+  "name": "vexkan-face-server",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON server.ts" },
+  "engines": { "node": ">=22.18" }
+}
