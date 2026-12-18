@@ -1,7 +1,6 @@
 "use client";
 
 import { detectOne } from "./face";
-import { identify, type EnrolledFace } from "./matching";
 
 /**
  * Putting orphaned face templates back on the right people.
@@ -19,49 +18,12 @@ import { identify, type EnrolledFace } from "./matching";
  * against it with the same rules that match a face at the camera.
  */
 
-/** One orphaned template set, keyed by the id it was saved under. */
-export type Orphan = EnrolledFace;
-
-/** A member's face as read from their own sign-up photograph. */
-export type PhotoFace = { memberId: string; descriptor: number[] };
-
-export type Link = { orphanId: string; memberId: string; distance: number };
-
-/**
- * Decides which orphan belongs to whom, and refuses every close call.
- *
- * Two refusals, both deliberate. `identify` already declines when the best
- * match is not clearly better than the runner-up, so an orphan that could be
- * either of two people is left alone. On top of that, an orphan claimed by two
- * different members is dropped even if each claim looked clean on its own —
- * one of them is wrong, and there is no way to tell which.
- *
- * The cost of refusing is that somebody enrolls again. The cost of guessing is
- * a face that signs the wrong child into the room, which is not a trade worth
- * making for a minute of somebody's time.
+/*
+ * The decision itself lives in matching.ts, beside the rules it leans on, so
+ * the home face server can run exactly the same refusals without loading the
+ * face engine. Re-exported here so nothing that already imported it moves.
  */
-export function planRecovery(
-  orphans: Orphan[],
-  photos: PhotoFace[],
-): { links: Link[]; contested: number } {
-  const claims = new Map<string, Link[]>();
-
-  for (const photo of photos) {
-    const match = identify(photo.descriptor, orphans);
-    if (match.decision !== "accept" || !match.memberId) continue;
-    const existing = claims.get(match.memberId) ?? [];
-    existing.push({ orphanId: match.memberId, memberId: photo.memberId, distance: match.distance });
-    claims.set(match.memberId, existing);
-  }
-
-  const links: Link[] = [];
-  let contested = 0;
-  for (const [, forOrphan] of claims) {
-    if (forOrphan.length === 1) links.push(forOrphan[0]);
-    else contested++;
-  }
-  return { links, contested };
-}
+export { planRecovery, type Orphan, type PhotoFace, type Link } from "./matching";
 
 /**
  * A face descriptor read from a member's sign-up photograph.
