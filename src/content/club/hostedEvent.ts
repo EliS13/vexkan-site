@@ -4,9 +4,10 @@
  * people run and we travel to.
  *
  * Wording comes from the printed flyer so the site and the poster agree.
- * Once `endsAt` has passed, the banner and the home page section both
- * disappear on their own, so nothing goes stale if nobody remembers to take
- * it down. To announce the next one, replace this object.
+ * Everything moves on by itself: when `endsAt` passes, the banner goes and the
+ * event moves from upcoming to past on the community page. The home page
+ * section stays a few days longer, pointing at the results. To announce the
+ * next one, move this object into `earlierEvents` below and write a new one.
  */
 export const hostedEvent = {
   title: "VEX IQ Robotics Tournament",
@@ -41,12 +42,45 @@ export const hostedEvent = {
       "Open to Grades 1–12. Beginners welcome!",
   },
 
+  /** Where the scores are, during the event and afterwards. */
+  resultsHref: "/live",
+
   /** Anchor on the home page that the banner links to. */
   anchor: "iq-tournament",
 } as const;
 
+/** What the past events list needs from an event. */
+export type HostedEvent = {
+  title: string;
+  hosts: string;
+  blurb: string;
+  grades: string;
+  game: string;
+  dateLabel: string;
+  timeLabel: string;
+  venue: string;
+  address: string;
+  flyer: { src: string; width: number; height: number; alt: string };
+  resultsHref?: string;
+};
+
+/** Events before the current one, newest first. */
+const earlierEvents: HostedEvent[] = [];
+
 export function hostedEventIsOver(now: number = Date.now()) {
   return now >= Date.parse(hostedEvent.endsAt);
+}
+
+const HOME_PAGE_DAYS_AFTER = 3;
+
+/** Whether the home page still shows the event: until a few days after it ends. */
+export function hostedEventIsOnHomePage(now: number = Date.now()) {
+  return now < Date.parse(hostedEvent.endsAt) + HOME_PAGE_DAYS_AFTER * 86_400_000;
+}
+
+/** Every event that has finished, newest first. */
+export function pastHostedEvents(now: number = Date.now()): HostedEvent[] {
+  return hostedEventIsOver(now) ? [hostedEvent, ...earlierEvents] : earlierEvents;
 }
 
 export function hostedEventMapsHref() {

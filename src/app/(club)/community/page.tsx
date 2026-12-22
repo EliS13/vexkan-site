@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { org } from "@/content/club/org";
 import { impact, pastWorkshops, upcomingWorkshops } from "@/content/club/community";
+import { hostedEvent, hostedEventIsOver, pastHostedEvents } from "@/content/club/hostedEvent";
+import { HostedEventCard } from "@/components/club/HostedEventCard";
 import { TRACK_LABELS, TRACK_ORDER, programsByTrack } from "@/content/club/programs";
 import { Section } from "@/components/club/Section";
 import { Card } from "@/components/club/Card";
@@ -16,7 +18,13 @@ export const metadata: Metadata = {
     "Free robotics workshops for schools, libraries and community groups in Calgary. Request one for your group, or take the free guides and run your own.",
 };
 
+/** Often enough that the hosted event moves to the past section soon after it ends. */
+export const revalidate = 600;
+
 export default function CommunityPage() {
+  const eventIsUpcoming = !hostedEventIsOver();
+  const pastEvents = pastHostedEvents();
+
   return (
     <>
       <Section
@@ -36,9 +44,10 @@ export default function CommunityPage() {
         </div>
       </Section>
 
-      <Section tone="surface" title="Upcoming workshops">
+      <Section tone="surface" title="Upcoming workshops and events">
+        {eventIsUpcoming && <HostedEventCard event={hostedEvent} />}
         {upcomingWorkshops.length > 0 ? (
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className={`grid gap-5 sm:grid-cols-2 ${eventIsUpcoming ? "mt-5" : ""}`}>
             {upcomingWorkshops.map((w) => (
               <Card key={w.slug} className="lift-hover h-full">
                 <div className="flex items-start justify-between gap-3">
@@ -80,7 +89,7 @@ export default function CommunityPage() {
               </Card>
             ))}
           </div>
-        ) : (
+        ) : !eventIsUpcoming && (
           /*
            * The club books these with a school rather than scheduling them in
            * advance, so an empty list is the normal state and has to read that
@@ -97,23 +106,30 @@ export default function CommunityPage() {
         )}
       </Section>
 
-      {pastWorkshops.length > 0 && (
-        <Section title="Where we have been">
-          <ul className="grid gap-5 sm:grid-cols-2">
-            {pastWorkshops.map((w) => (
-              <li key={w.slug}>
-                <Card className="h-full">
-                  <h3 className="text-lg font-semibold">{w.title}</h3>
-                  <p className="eyebrow mt-1 text-[var(--muted)]">{w.when}</p>
-                  {w.reached !== undefined && (
-                    <p className="readout mt-4 text-sm text-[var(--purple-text)]">
-                      {w.reached} students
-                    </p>
-                  )}
-                </Card>
-              </li>
-            ))}
-          </ul>
+      {(pastWorkshops.length > 0 || pastEvents.length > 0) && (
+        <Section id="past" title="Past workshops and events">
+          {pastEvents.length > 0 && (
+            <div className="grid gap-5">
+              {pastEvents.map((e) => <HostedEventCard key={e.dateLabel} event={e} past />)}
+            </div>
+          )}
+          {pastWorkshops.length > 0 && (
+            <ul className={`grid gap-5 sm:grid-cols-2 ${pastEvents.length > 0 ? "mt-5" : ""}`}>
+              {pastWorkshops.map((w) => (
+                <li key={w.slug}>
+                  <Card className="h-full">
+                    <h3 className="text-lg font-semibold">{w.title}</h3>
+                    <p className="eyebrow mt-1 text-[var(--muted)]">{w.when}</p>
+                    {w.reached !== undefined && (
+                      <p className="readout mt-4 text-sm text-[var(--purple-text)]">
+                        {w.reached} students
+                      </p>
+                    )}
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
         </Section>
       )}
 

@@ -45,8 +45,10 @@ export const metadata: Metadata = {
 /*
  * The competition calendar is fetched here now that there is no separate
  * results page. Refetched once a day: calendars move over weeks, not minutes.
+ * The page itself is rebuilt more often, so the hosted event switches to its
+ * results soon after it ends.
  */
-export const revalidate = 86400;
+export const revalidate = 600;
 
 /**
  * What a visitor can take away today, without asking anyone for anything. The
@@ -111,7 +113,7 @@ export default async function HomePage() {
         </div>
       </div>
 
-      {/* The club's own next event. Removes itself once the event is over. */}
+      {/* The club's own event. Removes itself a few days after it ends. */}
       <HostedEventSection />
 
       {/*

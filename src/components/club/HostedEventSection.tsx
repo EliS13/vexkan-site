@@ -2,25 +2,26 @@ import Image from "next/image";
 import {
   hostedEvent,
   hostedEventCalendarHref,
+  hostedEventIsOnHomePage,
   hostedEventIsOver,
   hostedEventMapsHref,
 } from "@/content/club/hostedEvent";
 import { Button } from "@/components/club/Button";
 
 /**
- * The club's own upcoming event, on the home page directly under the hero so
+ * The club's own event, on the home page directly under the hero so
  * the banner at the top of every page has somewhere to land.
  *
- * The home page revalidates daily, so this drops off within a day of the
- * event ending.
+ * Once the event ends it leads with the results for a few days, then drops off.
  */
 export function HostedEventSection() {
-  if (hostedEventIsOver()) return null;
+  if (!hostedEventIsOnHomePage()) return null;
+  const over = hostedEventIsOver();
 
   const facts = [
     { label: "When", value: hostedEvent.dateLabel, sub: hostedEvent.timeLabel },
     { label: "Where", value: hostedEvent.venue, sub: hostedEvent.address },
-    { label: "Who", value: hostedEvent.grades, sub: "Beginners welcome!" },
+    { label: "Who", value: hostedEvent.grades, sub: over ? "" : "Beginners welcome!" },
   ];
 
   return (
@@ -32,7 +33,7 @@ export function HostedEventSection() {
       <div className="mx-auto grid max-w-6xl items-start gap-12 px-5 lg:grid-cols-[1.15fr_0.85fr]">
         <div>
           <p className="eyebrow" style={{ color: "var(--purple-text)" }}>
-            Upcoming event · We&rsquo;re hosting
+            {over ? "Just finished · We hosted" : "Upcoming event · We’re hosting"}
           </p>
           <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">{hostedEvent.title}</h2>
           <p className="club-lead mt-3">
@@ -50,21 +51,25 @@ export function HostedEventSection() {
           </dl>
 
           <div className="mt-8 space-y-4">
-            {hostedEvent.details.map((d) => (
+            {!over && hostedEvent.details.map((d) => (
               <p key={d} style={{ color: "var(--ink-body)" }}>{d}</p>
             ))}
             <p className="text-sm" style={{ color: "var(--muted)" }}>{hostedEvent.game}</p>
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button href="/live" size="lg">See live scores</Button>
+            <Button href={hostedEvent.resultsHref} size="lg">{over ? "See the results" : "See live scores"}</Button>
             <Button href="/contact" size="lg" variant="secondary">Ask us about it</Button>
-            <Button href={hostedEventCalendarHref()} size="lg" variant="secondary" external>
-              Add to calendar
-            </Button>
-            <Button href={hostedEventMapsHref()} size="lg" variant="secondary" external>
-              Get directions
-            </Button>
+            {!over && (
+              <>
+                <Button href={hostedEventCalendarHref()} size="lg" variant="secondary" external>
+                  Add to calendar
+                </Button>
+                <Button href={hostedEventMapsHref()} size="lg" variant="secondary" external>
+                  Get directions
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
