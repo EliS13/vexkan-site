@@ -103,7 +103,7 @@ describe("mapVexEvent", () => {
 
 describe("upcomingFirst", () => {
   const at = (startsAt: string, id = startsAt) =>
-    ({ id, name: id, program: "V5RC", dates: "", location: "", place: "", url: "", startsAt, region: "", country: "" });
+    ({ id, name: id, program: "V5RC", dates: "", location: "", place: "", url: "", startsAt, endsAt: "", region: "", country: "" });
 
   it("drops events that already finished", () => {
     const out = upcomingFirst(
@@ -137,7 +137,7 @@ describe("upcomingFirst", () => {
 
 describe("featureBothPrograms", () => {
   const ev = (id: string, program: string, startsAt: string) => ({
-    id, name: id, program, dates: "", location: "", place: "", url: "", startsAt,
+    id, name: id, program, dates: "", location: "", place: "", url: "", startsAt, endsAt: "",
     region: "", country: "",
   });
 
@@ -186,7 +186,7 @@ describe("featureBothPrograms", () => {
 
 describe("remainingAfterFeature", () => {
   const ev = (id: string) => ({
-    id, name: id, program: "V5RC", dates: "", location: "", place: "", url: "", startsAt: "",
+    id, name: id, program: "V5RC", dates: "", location: "", place: "", url: "", startsAt: "", endsAt: "",
     region: "", country: "",
   });
 
@@ -230,7 +230,7 @@ describe("isVexU", () => {
 describe("isWithinReach", () => {
   const at = (region: string, country: string) => ({
     id: region + country, name: "x", program: "V5RC", dates: "", location: "",
-    place: "", url: "", startsAt: "", region, country,
+    place: "", url: "", startsAt: "", endsAt: "", region, country,
   });
 
   /* Alberta's own Signature Event is already listed in the section above. */

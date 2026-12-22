@@ -22,7 +22,7 @@ whether that is a month, a term or a season.
 
 | Field | What to write |
 | --- | --- |
-| `upcomingWorkshops` | One entry per booked workshop. Empty is a normal state, not a broken one — the page leads with the request form when there is nothing here. |
+| `upcomingWorkshops` | One entry per booked workshop. Empty is a normal state, not a broken one — the page leads with the request form when there is nothing here. Each entry gets an "I'm coming" form, open until `startsAt`. |
 | `pastWorkshops` | One entry per workshop already run, oldest last. `reached` only where somebody actually counted heads. |
 
 Nothing is listed yet. The club has run summer camps — there are photographs of
@@ -32,10 +32,9 @@ invented here would be a public claim about the club.
 The impact strip needs no maintenance: every figure in it is counted from this
 repository rather than typed, so it cannot drift.
 
-The workshop request form composes an email rather than writing to a table. If
-it ever moves to Supabase, it needs a table somebody actually reads — a request
-landing in an unwatched table is worse than no form at all, because a teacher
-would think they had asked.
+The workshop request form, for schools, still composes an email in the visitor's
+own mail app. The sign-up forms for families save to a table and email the club;
+see "Sign-ups" in DEPLOY.md.
 
 ## `events.ts`
 

@@ -3,14 +3,14 @@ import { Section } from "@/components/club/Section";
 import { AdminDashboard } from "./AdminDashboard";
 
 export const metadata: Metadata = {
-  title: "Registrations",
-  /* Guardian contact details live behind this page. Keep it out of search. */
+  title: "Sign-ups",
+  /* Parents' contact details live behind this page. Keep it out of search. */
   robots: { index: false, follow: false },
 };
 
 export default function AdminPage() {
   return (
-    <Section title="Registrations" titleAs="h1">
+    <Section title="Sign-ups" titleAs="h1">
       <AdminDashboard />
     </Section>
   );

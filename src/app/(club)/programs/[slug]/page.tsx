@@ -10,6 +10,8 @@ import { DetailRow } from "@/components/club/DetailRow";
 import { PhotoFrame } from "@/components/club/PhotoFrame";
 import { programPhotos } from "@/content/club/photos";
 import { WhatItCosts } from "@/components/club/WhatItCosts";
+import { SignupForm } from "@/components/club/SignupForm";
+import { signupsAreConfigured } from "@/lib/signups/deliver";
 
 export function generateStaticParams() {
   return programSlugs().map((slug) => ({ slug }));
@@ -44,6 +46,8 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
 
   const siblings = programsByTrack(program.track).filter((p) => p.slug !== program.slug);
   const photo = programPhotos[program.slug];
+  /* Teams are chosen from the classes, so for those a form can only register interest. */
+  const signupLabel = program.track === "iq-foundation" ? "Sign up" : "Register interest";
 
   return (
     <>
@@ -61,12 +65,8 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
               {TRACK_LABELS[program.track]}
             </p>
             <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">{program.title}</h1>
-            {/*
-             * One button, and it starts a conversation. There is no signup form
-             * on the site any more: a family joins by talking to us, so the
-             * page has nothing to close and can just explain the program.
-             */}
             <div className="mt-7 flex flex-wrap items-center gap-5">
+              <Button href="#sign-up" size="lg">{signupLabel}</Button>
               <Button href="/contact" size="lg" variant="secondary">Ask about this program</Button>
             </div>
           </div>
@@ -128,8 +128,17 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
         </div>
       </Section>
 
+      <Section id="sign-up" tone="surface" title={signupLabel}>
+        <SignupForm
+          kind="program"
+          slug={program.slug}
+          submitLabel={signupLabel}
+          enabled={signupsAreConfigured()}
+        />
+      </Section>
+
       {siblings.length > 0 && (
-        <Section tone="surface" title={`Other ${TRACK_LABELS[program.track]}`}>
+        <Section title={`Other ${TRACK_LABELS[program.track]}`}>
           <div className="grid gap-5 sm:grid-cols-3">
             {siblings.map((p) => (
               <Card key={p.slug} className="lift-hover h-full">
