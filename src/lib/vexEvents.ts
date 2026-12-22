@@ -60,6 +60,8 @@ export type LiveEvent = {
   place: string;
   url: string;
   startsAt: string;
+  /** Kept so a date filter can match every day of a longer event. */
+  endsAt: string;
   /** Kept so Signature Events can be filtered to the ones worth travelling to. */
   region: string;
   country: string;
@@ -124,6 +126,7 @@ export function mapVexEvent(raw: VexApiEvent): LiveEvent {
     place: formatPlace(raw.location),
     url: `https://events.vex.com/robot-competitions/event/${raw.sku}.html`,
     startsAt: raw.start ?? "",
+    endsAt: raw.end ?? "",
     region: raw.location?.region ?? "",
     country: raw.location?.country ?? "",
   };

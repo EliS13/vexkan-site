@@ -103,40 +103,45 @@ add redirects for them in `next.config.ts`.
 ## Supabase
 
 1. Create a project at https://supabase.com.
-2. In the SQL editor run `supabase/migrations/0001_init.sql`, then
-   `supabase/migrations/0002_registrations.sql`.
+2. In the SQL editor run `supabase/migrations/0001_init.sql`.
 3. Copy the Project URL and the anon public key into Vercel's environment
    variables.
-4. Visit `/admin`, request a sign-in link for the club address, then grant it
-   access:
 
-   ```sql
-   insert into public.admins (user_id)
-   select id from auth.users where email = 'admin@vexkan.ca';
-   ```
+The anon key is meant to be public. Row level security is what protects the
+data, and the policies are in the migrations.
 
-5. In the Supabase dashboard, under Authentication settings, turn off open
-   email sign-ups now that the first admin is granted. Until this is off,
-   anyone who visits `/admin` can create an `auth.users` row for themselves
-   by requesting a sign-in link. Row level security still means they read
-   nothing — the `admins` table is what actually gates access — but there is
-   no reason to leave self-serve sign-up open once the club account exists.
+## Sign-ups
 
-6. **LAUNCH GATE — run this after the migrations and before announcing the
-   site.** Confirm an anonymous client cannot read registration data:
+The workshop and program forms save to the same database as the kiosk, then
+email admin@vexkan.ca. Until step 3 is done, the forms show the club's email and
+phone number instead.
+
+1. In the SQL editor of the kiosk's Supabase project (`SUPABASE_URL`), run
+   `supabase/migrations/0006_signups.sql`.
+2. Add Resend to the Vercel project. In Resend, add the domain
+   `send.vexkan.ca` and create the DNS records it lists. They all belong to that
+   subdomain. Leave the `MX` and SPF records on `vexkan.ca` itself alone,
+   because those are the club's Microsoft mail.
+3. In Vercel's environment variables, for Production:
+   - `RESEND_API_KEY`, if the integration has not already added it
+   - `SIGNUPS_FROM_EMAIL`, such as `VexKan sign-ups <signups@send.vexkan.ca>`
+   - `SIGNUPS_ADMIN_PASSCODE`, for the sign-ups page at `/admin`
+4. Redeploy.
+5. **LAUNCH GATE.** Confirm the public cannot read sign-ups:
 
    ```bash
-   curl -s "https://YOUR_PROJECT.supabase.co/rest/v1/registrations?select=*" \
+   curl -s "https://YOUR_PROJECT.supabase.co/rest/v1/signups?select=*" \
      -H "apikey: YOUR_ANON_KEY" \
      -H "Authorization: Bearer YOUR_ANON_KEY"
    ```
 
-   Expected result: an empty array (`[]`). Anything else — any registration
-   row coming back — means children's names and contact details are
-   world-readable, and the site must not go live until that is fixed.
+   Expected result: `[]` or a permission error. A row coming back means
+   children's names and contact details are world-readable.
+6. Send one test sign-up, check that it arrives (look in Junk too), then delete
+   it at `/admin`.
 
-The anon key is meant to be public. Row level security is what protects
-registration data, and the policies are in the migration.
+A sign-up marked "Not emailed" at `/admin` was saved, but its email failed. The
+reason is in the Vercel logs.
 
 ## Live competition list
 

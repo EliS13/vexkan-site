@@ -16,7 +16,11 @@ export type Workshop = {
   title: string;
   /** Written out rather than a Date, because a half-known date is still useful. */
   date: string;
-  /** Sorts and hides past items. Empty where the date is not settled yet. */
+  /**
+   * The start as an instant with Calgary's offset, "2027-02-06T13:00:00-06:00".
+   * Sign-ups close when it passes. Empty where the date is not settled yet,
+   * which keeps sign-ups closed too.
+   */
   startsAt: string;
   location: string;
   /** Who it is actually for, in the grades a parent recognises. */
@@ -24,9 +28,12 @@ export type Workshop = {
   summary: string;
   /** Every workshop here is free. The field exists so a paid one cannot sneak in silently. */
   free: true;
-  /** Where to sign up, when there is somewhere. */
-  signupHref?: string;
 };
+
+/** Whether "I'm coming" is offered: the date is settled and has not arrived. */
+export function workshopIsOpen(w: Pick<Workshop, "startsAt">, now: number = Date.now()): boolean {
+  return now < Date.parse(w.startsAt);
+}
 
 /**
  * Workshops with a date set.
@@ -35,6 +42,9 @@ export type Workshop = {
  * school or a library rather than scheduling them in advance, so the page
  * leads with the request form whenever there is nothing here. Add an entry the
  * moment a date is agreed.
+ *
+ * Every entry gets an "I'm coming" form. Its sign-ups are filed under `slug`,
+ * so never reuse or rename one that has been published.
  */
 export const upcomingWorkshops: Workshop[] = [];
 

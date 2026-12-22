@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { org } from "@/content/club/org";
-import { impact, pastWorkshops, upcomingWorkshops } from "@/content/club/community";
+import { impact, pastWorkshops, upcomingWorkshops, workshopIsOpen } from "@/content/club/community";
 import { hostedEvent, hostedEventIsOver, pastHostedEvents } from "@/content/club/hostedEvent";
 import { HostedEventCard } from "@/components/club/HostedEventCard";
 import { TRACK_LABELS, TRACK_ORDER, programsByTrack } from "@/content/club/programs";
@@ -10,6 +10,8 @@ import { Card } from "@/components/club/Card";
 import { Button } from "@/components/club/Button";
 import { PhotoFrame } from "@/components/club/PhotoFrame";
 import { communityPhoto } from "@/content/club/photos";
+import { WorkshopSignup } from "@/components/club/WorkshopSignup";
+import { signupsAreConfigured } from "@/lib/signups/deliver";
 import { WorkshopRequestForm } from "@/components/club/WorkshopRequestForm";
 
 export const metadata: Metadata = {
@@ -47,9 +49,9 @@ export default function CommunityPage() {
       <Section tone="surface" title="Upcoming workshops and events">
         {eventIsUpcoming && <HostedEventCard event={hostedEvent} />}
         {upcomingWorkshops.length > 0 ? (
-          <div className={`grid gap-5 sm:grid-cols-2 ${eventIsUpcoming ? "mt-5" : ""}`}>
+          <div className={`grid gap-5 sm:grid-cols-2 ${eventIsUpcoming ? "mt-5" : ""} items-start`}>
             {upcomingWorkshops.map((w) => (
-              <Card key={w.slug} className="lift-hover h-full">
+              <Card key={w.slug}>
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="text-lg font-semibold">{w.title}</h3>
                   {/*
@@ -78,13 +80,8 @@ export default function CommunityPage() {
                     <dd className="text-[var(--ink-body)]">{w.grades}</dd>
                   </div>
                 </dl>
-                {w.signupHref && (
-                  <Link
-                    href={w.signupHref}
-                    className="mt-5 inline-block text-sm font-semibold text-[var(--purple-text)] hover:underline"
-                  >
-                    Sign up
-                  </Link>
+                {workshopIsOpen(w) && (
+                  <WorkshopSignup slug={w.slug} title={w.title} enabled={signupsAreConfigured()} />
                 )}
               </Card>
             ))}
