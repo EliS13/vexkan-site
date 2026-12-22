@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { LEVELS, LIVE_TEAMS } from "@/content/club/liveEvent";
 import {
   bagsTotal,
@@ -141,18 +142,22 @@ function Board({ initial, onSignedOut }: { initial: LiveScores | null; onSignedO
   const blue = toSide(draft.blue);
   const combined = red && blue ? sideTotal(red) + sideTotal(blue) : null;
 
+  /** Every scroll here is instant: browsers drop smooth ones when the page redraws. */
   function toScoring() {
-    scoring.current?.scrollIntoView({ behavior: "smooth" });
+    scoring.current?.scrollIntoView({ behavior: "instant" });
   }
 
   function choose(m: MatchView) {
-    setChosen(m.number);
-    setError(null);
-    setConfirming(null);
-    setJustSaved(false);
-    if (reading?.phase === "done") stopTimer();
+    // Drawn before scrolling, so it lands on the finished layout.
+    flushSync(() => {
+      setChosen(m.number);
+      setError(null);
+      setConfirming(null);
+      setJustSaved(false);
+      if (reading?.phase === "done") stopTimer();
+    });
     if (m.status === "final") toScoring();
-    else window.scrollTo({ top: 0, behavior: "smooth" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function edit(alliance: Alliance, side: SideDraft) {
@@ -203,7 +208,7 @@ function Board({ initial, onSignedOut }: { initial: LiveScores | null; onSignedO
   /** The timer goes first and does not wait for the server: the robots are ready now. */
   function begin() {
     startTimer(number);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "instant" });
     if (window.innerWidth >= 768) fullscreen.enter();
     if (match.status === "upcoming") void act("start");
   }
@@ -385,7 +390,7 @@ function Board({ initial, onSignedOut }: { initial: LiveScores | null; onSignedO
                   onClick={() => choose(m)}
                   aria-current={m.number === number ? "true" : undefined}
                   className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left"
-                  style={{ ...PANEL, ...(m.number === number && { borderColor: "var(--purple)", background: "var(--purple-bg)" }) }}
+                  style={{ ...PANEL, ...(m.number === number && { border: "1px solid var(--purple)", background: "var(--purple-bg)" }) }}
                 >
                   <span className="readout leading-tight">
                     <span className="font-semibold">{m.number}. {LIVE_TEAMS[m.red]} with {LIVE_TEAMS[m.blue]}</span>
