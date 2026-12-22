@@ -31,33 +31,25 @@ describe("scoring", () => {
 });
 
 describe("standings", () => {
-  it("puts wins ahead of points", () => {
-    // 595A wins 2-1; 595C loses 99-100. C has far more points and no win.
-    const rows = table([totals(1, 1, 2), totals(2, 99, 100)]);
-    expect(rows.map((r) => r.team).slice(0, 3)).toEqual(["595D", "595A", "595C"]);
+  it("gives both teams the whole combined score", () => {
+    // E and A make 30 + 5 together, C and D make 20 + 20.
+    const rows = table([totals(1, 30, 5), totals(2, 20, 20)]);
+    expect(rows.slice(0, 4).map((r) => [r.rank, r.team, r.points])).toEqual([
+      [1, "595C", 40], [1, "595D", 40], [3, "595A", 35], [3, "595E", 35],
+    ]);
   });
 
-  it("does not count a tie as a win for either team", () => {
-    const rows = table([totals(1, 50, 50), totals(2, 1, 0)]);
-    expect(rows[0]).toMatchObject({ team: "595C", wins: 1 });
-    for (const team of ["595E", "595A"]) {
-      expect(rows.find((r) => r.team === team)).toMatchObject({ rank: 2, wins: 0, losses: 0, ties: 1 });
-    }
-    // Two teams share second, so the next one is fourth.
-    expect(rows[3].rank).toBe(4);
-  });
-
-  it("adds up bean bags, and says which matches have none to add", () => {
+  it("adds up combined scores, and only the team's own bean bags", () => {
     const [top] = table([
       {
         match: 1, status: "final",
         red: { bags: { floor: 4, bottom: 3, middle: 2, top: 1 } },
-        blue: { total: 5 },
+        blue: { bags: { floor: 0, bottom: 0, middle: 0, top: 5 } },
       },
       totals(3, 10, 20),
     ]);
     expect(top).toMatchObject({
-      team: "595E", played: 2, wins: 2, points: 57, average: 28.5, highest: 37,
+      team: "595E", played: 2, points: 127, average: 63.5, highest: 97,
       bags: { floor: 4, bottom: 3, middle: 2, top: 1 }, uncounted: 1,
     });
   });
@@ -84,20 +76,20 @@ describe("now and next", () => {
 
 describe("event stats", () => {
   it("is empty before any result", () => {
-    expect(eventStats(matchViews([]))).toEqual({ highest: [], closest: [], bags: 0, uncounted: 0 });
+    expect(eventStats(matchViews([]))).toEqual({ highest: [], average: 0, bags: 0, uncounted: 0 });
   });
-  it("finds the highest score, the closest match and the bean bags", () => {
+  it("uses combined scores", () => {
     const stats = eventStats(matchViews([
       totals(1, 40, 10),
-      totals(2, 20, 21),
+      totals(2, 30, 31),
       {
         match: 3, status: "final",
         red: { bags: { floor: 1, bottom: 1, middle: 1, top: 1 } },
         blue: { bags: { floor: 2, bottom: 0, middle: 0, top: 0 } },
       },
     ]));
-    expect(stats.highest).toEqual([{ match: 1, team: "E", score: 40 }]);
-    expect(stats.closest.map((c) => [c.view.number, c.margin])).toEqual([[2, 1]]);
+    expect(stats.highest.map((m) => [m.number, m.score!.combined])).toEqual([[2, 61]]);
+    expect(stats.average).toBe(45);
     expect(stats.bags).toBe(6);
     expect(stats.uncounted).toBe(4);
   });

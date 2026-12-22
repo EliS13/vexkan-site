@@ -7,7 +7,10 @@ import {
 } from "@/content/club/liveEvent";
 
 /**
- * Everything /live shows, worked out from the saved matches on every read.
+ * Teamwork scoring: the two teams in a match play together, their points are
+ * added up, and both teams get the whole combined score. There are no wins.
+ *
+ * Everything /live shows is worked out from the saved matches on every read.
  * Nothing here is stored, so an edited or cleared score can never leave a
  * stale standing behind.
  */
@@ -34,9 +37,10 @@ export type MatchView = {
   blue: TeamKey;
   status: "upcoming" | "playing" | "final";
   score: {
+    /** Red and blue added together, which is what both teams earn. */
+    combined: number;
     red: number;
     blue: number;
-    winner: Alliance | "tie";
     sides: Record<Alliance, Side>;
   } | null;
 };
@@ -65,9 +69,9 @@ export function matchViews(records: readonly MatchRecord[]): MatchView[] {
       ...m,
       status: "final",
       score: {
+        combined: red + blue,
         red,
         blue,
-        winner: red === blue ? "tie" : red > blue ? "red" : "blue",
         sides: { red: record.red, blue: record.blue },
       },
     };
@@ -79,36 +83,31 @@ export type Standing = {
   team: string;
   rank: number;
   played: number;
-  wins: number;
-  losses: number;
-  ties: number;
+  /** Combined scores of every match the team played, added up. */
   points: number;
   average: number;
   highest: number;
+  /** Bean bags the team scored itself, not its partners'. */
   bags: Bags;
   /** Matches saved as a total only, so their bean bags are not in `bags`. */
   uncounted: number;
 };
 
-/** Most wins first, then total points. Teams level on both share a rank. */
+/** Most total points first. Teams with the same points share a rank. */
 export function standings(views: readonly MatchView[]): Standing[] {
   const rows = (Object.keys(LIVE_TEAMS) as TeamKey[]).map((key) => {
     const row: Standing = {
-      key, team: LIVE_TEAMS[key], rank: 0, played: 0, wins: 0, losses: 0, ties: 0,
+      key, team: LIVE_TEAMS[key], rank: 0, played: 0,
       points: 0, average: 0, highest: 0, bags: emptyBags(), uncounted: 0,
     };
     for (const m of views) {
       if (!m.score || (m.red !== key && m.blue !== key)) continue;
-      const alliance = m.red === key ? "red" : "blue";
-      const total = m.score[alliance];
-      const side = m.score.sides[alliance];
+      const { combined, sides } = m.score;
+      const side = m.red === key ? sides.red : sides.blue;
 
       row.played++;
-      row.points += total;
-      row.highest = Math.max(row.highest, total);
-      if (m.score.winner === "tie") row.ties++;
-      else if (m.score.winner === alliance) row.wins++;
-      else row.losses++;
+      row.points += combined;
+      row.highest = Math.max(row.highest, combined);
 
       if ("bags" in side) for (const l of LEVELS) row.bags[l.key] += side.bags[l.key];
       else row.uncounted++;
@@ -117,11 +116,10 @@ export function standings(views: readonly MatchView[]): Standing[] {
     return row;
   });
 
-  rows.sort((a, b) => b.wins - a.wins || b.points - a.points);
+  rows.sort((a, b) => b.points - a.points);
   rows.forEach((row, i) => {
     const above = rows[i - 1];
-    const level = above && above.wins === row.wins && above.points === row.points;
-    row.rank = level ? above.rank : i + 1;
+    row.rank = above && above.points === row.points ? above.rank : i + 1;
   });
   return rows;
 }
@@ -139,39 +137,28 @@ export function nowAndNext(views: readonly MatchView[]) {
 }
 
 export type EventStats = {
-  /** Every team score equal to the best of the day. Empty before any result. */
-  highest: { match: number; team: TeamKey; score: number }[];
-  /** Every match decided by the smallest margin. */
-  closest: { view: MatchView; margin: number }[];
+  /** Every match equal to the best combined score. Empty before any result. */
+  highest: MatchView[];
+  /** Average combined score per match. */
+  average: number;
   bags: number;
   /** Team scores saved as a total only, so not counted in `bags`. */
   uncounted: number;
 };
 
 export function eventStats(views: readonly MatchView[]): EventStats {
-  const scores: EventStats["highest"] = [];
-  const margins: EventStats["closest"] = [];
-  let bags = 0;
-  let uncounted = 0;
-
-  for (const view of views) {
-    if (!view.score) continue;
-    margins.push({ view, margin: Math.abs(view.score.red - view.score.blue) });
-    for (const alliance of ["red", "blue"] as const) {
-      scores.push({ match: view.number, team: view[alliance], score: view.score[alliance] });
-      const side = view.score.sides[alliance];
-      if ("bags" in side) bags += LEVELS.reduce((n, l) => n + side.bags[l.key], 0);
-      else uncounted++;
-    }
-  }
-
-  const best = Math.max(...scores.map((s) => s.score));
-  const least = Math.min(...margins.map((m) => m.margin));
+  const played = views.filter((v) => v.score);
+  const scores = played.map((v) => v.score!.combined);
+  const sides = played.flatMap((v) => [v.score!.sides.red, v.score!.sides.blue]);
+  const best = Math.max(...scores);
   return {
-    highest: scores.filter((s) => s.score === best),
-    closest: margins.filter((m) => m.margin === least),
-    bags,
-    uncounted,
+    highest: played.filter((v) => v.score!.combined === best),
+    average: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0,
+    bags: sides.reduce(
+      (sum, side) => sum + ("bags" in side ? LEVELS.reduce((n, l) => n + side.bags[l.key], 0) : 0),
+      0,
+    ),
+    uncounted: sides.filter((side) => !("bags" in side)).length,
   };
 }
 

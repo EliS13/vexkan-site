@@ -71,7 +71,7 @@ export function LiveResults({ initial }: { initial: LiveScores | null }) {
           <section aria-labelledby="standings">
             <h2 id="standings" className="text-2xl font-semibold">Standings</h2>
             <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-              Most wins first, then total points. Tap a team for details.
+              Teams work together: both get the match’s combined score. Most points ranks first. Tap a team for details.
             </p>
             <StandingsTable table={table} started={finished > 0} onTeam={setOpenTeam} />
           </section>
@@ -80,17 +80,11 @@ export function LiveResults({ initial }: { initial: LiveScores | null }) {
             <h2 id="stats" className="text-2xl font-semibold">Event stats</h2>
             <dl className="mt-4 grid gap-px overflow-hidden rounded-xl sm:grid-cols-3" style={{ background: "var(--line)", border: "1px solid var(--line)" }}>
               <Stat
-                label="Highest score"
-                value={stats.highest[0]?.score}
-                sub={stats.highest.map((h) => `${LIVE_TEAMS[h.team]} in match ${h.match}`).join(", ")}
+                label="Highest match score"
+                value={stats.highest[0]?.score?.combined}
+                sub={stats.highest.map((m) => `${LIVE_TEAMS[m.red]} and ${LIVE_TEAMS[m.blue]} in match ${m.number}`).join(", ")}
               />
-              <Stat
-                label="Closest match"
-                value={stats.closest[0] && (stats.closest[0].margin === 0 ? "Tie" : `${stats.closest[0].margin} pt${stats.closest[0].margin === 1 ? "" : "s"}`)}
-                sub={stats.closest
-                  .map(({ view }) => `Match ${view.number}: ${LIVE_TEAMS[view.red]} ${view.score!.red}–${view.score!.blue} ${LIVE_TEAMS[view.blue]}`)
-                  .join(", ")}
-              />
+              <Stat label="Average match score" value={finished > 0 ? stats.average.toFixed(1) : undefined} />
               <Stat
                 label="Bean bags scored"
                 value={finished > 0 ? stats.bags : undefined}
@@ -137,7 +131,7 @@ function FieldCard({ label, match, empty, live = false, onTeam }: {
       {match ? (
         <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <TeamPlate team={match.red} alliance="red" onTeam={onTeam} />
-          <span className="text-sm" style={{ opacity: 0.7 }}>vs</span>
+          <span className="text-sm" style={{ opacity: 0.7 }}>with</span>
           <TeamPlate team={match.blue} alliance="blue" onTeam={onTeam} />
         </div>
       ) : (
@@ -163,7 +157,7 @@ function TeamPlate({ team, alliance, onTeam }: { team: TeamKey; alliance: Allian
 
 function StandingsTable({ table, started, onTeam }: { table: Standing[]; started: boolean; onTeam: (team: TeamKey) => void }) {
   const columns = [
-    ["Played", "P"], ["Wins", "W"], ["Losses", "L"], ["Ties", "T"], ["Points", "Pts"],
+    ["Played", "P"], ["Average", "Avg"], ["Highest", "High"], ["Points", "Pts"],
   ];
   return (
     <div className="mt-4 overflow-hidden rounded-xl" style={PANEL}>
@@ -188,9 +182,8 @@ function StandingsTable({ table, started, onTeam }: { table: Standing[]; started
                 <TeamLink team={t.key} onTeam={onTeam} className="px-2 py-3" />
               </th>
               <td className="readout px-1">{t.played}</td>
-              <td className="readout px-1 font-semibold">{t.wins}</td>
-              <td className="readout px-1">{t.losses}</td>
-              <td className="readout px-1">{t.ties}</td>
+              <td className="readout px-1">{t.played ? t.average.toFixed(1) : "–"}</td>
+              <td className="readout px-1">{t.played ? t.highest : "–"}</td>
               <td className="readout px-1 pr-2 font-semibold">{t.points}</td>
             </tr>
           ))}
@@ -229,8 +222,8 @@ function MatchRow({ match, onTeam }: { match: MatchView; onTeam: (team: TeamKey)
         <p className="text-center leading-tight">
           {score ? (
             <>
-              <span className="readout whitespace-nowrap text-[17px] font-semibold">{score.red}–{score.blue}</span>
-              {score.winner === "tie" && <span className="block text-xs font-medium" style={{ color: "var(--muted)" }}>Tie</span>}
+              <span className="readout text-xl font-semibold">{score.combined}</span>
+              <span className="block text-xs" style={{ color: "var(--muted)" }}>together</span>
             </>
           ) : match.status === "playing" ? (
             <span className="text-[13px] font-semibold" style={{ color: "var(--purple-text)" }}>Playing</span>
@@ -244,23 +237,18 @@ function MatchRow({ match, onTeam }: { match: MatchView; onTeam: (team: TeamKey)
   );
 }
 
-/** The winner is a solid plate marked "Won", so it does not rely on colour alone. */
+/** A team in the match list, with the points it added to the combined score. */
 function MatchTeam({ match, alliance, onTeam }: { match: MatchView; alliance: Alliance; onTeam: (team: TeamKey) => void }) {
-  const won = match.score?.winner === alliance;
   return (
     <button
       type="button"
       onClick={() => onTeam(match[alliance])}
       className="min-h-11 rounded-lg px-1.5 py-1.5 text-center leading-tight"
-      style={
-        won
-          ? { background: `var(--alliance-${alliance})`, color: "#fff" }
-          : { background: `var(--alliance-${alliance}-bg)`, color: `var(--alliance-${alliance})` }
-      }
+      style={{ background: `var(--alliance-${alliance}-bg)`, color: `var(--alliance-${alliance})` }}
     >
       <span className="sr-only">{alliance === "red" ? "Red" : "Blue"} </span>
       <span className="readout font-semibold">{LIVE_TEAMS[match[alliance]]}</span>
-      {won && <span className="block text-[11px] font-semibold">Won</span>}
+      {match.score && <span className="readout block text-xs">scored {match.score[alliance]}</span>}
     </button>
   );
 }
@@ -305,7 +293,7 @@ function TeamDialog({ team, views, started, onClose }: {
           <div>
             <h2 id="team-title" className="text-3xl font-semibold">{team.team}</h2>
             <p className="mt-1" style={{ color: "var(--ink-body)" }}>
-              {started ? `Rank ${team.rank}` : "Not ranked yet"} · {team.wins} won, {team.losses} lost, {team.ties} tied
+              {started ? `Rank ${team.rank}` : "Not ranked yet"} · {team.played} of {own.length} matches played
             </p>
           </div>
           <button type="button" onClick={onClose} className="min-h-11 rounded-lg px-4 text-sm font-semibold" style={{ border: "1px solid var(--line)" }}>
@@ -316,10 +304,10 @@ function TeamDialog({ team, views, started, onClose }: {
         <div className="mt-4 rounded-lg px-4 py-3 text-[15px]" style={{ background: "var(--purple-bg)", color: "var(--purple-text)" }}>
           {coming ? (
             <>
-              <strong>{playing ? "Playing now" : "Next match"}:</strong> match {coming.number} at {coming.time} PM against{" "}
+              <strong>{playing ? "Playing now" : "Next match"}:</strong> match {coming.number} at {coming.time} PM with{" "}
               {LIVE_TEAMS[coming.red === team.key ? coming.blue : coming.red]}, on {coming.red === team.key ? "red" : "blue"}
             </>
-          ) : "All five matches are finished."}
+          ) : "All matches are finished."}
         </div>
 
         <dl className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl" style={{ background: "var(--line)", border: "1px solid var(--line)" }}>
@@ -328,7 +316,7 @@ function TeamDialog({ team, views, started, onClose }: {
           <Stat label="Highest" value={team.played ? team.highest : undefined} />
         </dl>
 
-        <h3 className="mt-6 text-lg font-semibold">Bean bags scored</h3>
+        <h3 className="mt-6 text-lg font-semibold">Bean bags this team scored</h3>
         <dl className="mt-2 grid grid-cols-4 gap-px overflow-hidden rounded-xl text-center" style={{ background: "var(--line)", border: "1px solid var(--line)" }}>
           {LEVELS.map((l) => (
             <div key={l.key} className="flex flex-col-reverse px-1 py-3" style={{ background: "var(--surface)" }}>
@@ -346,19 +334,17 @@ function TeamDialog({ team, views, started, onClose }: {
         <h3 className="mt-6 text-lg font-semibold">Matches</h3>
         <ol className="mt-2">
           {own.map((m) => {
-            const alliance: Alliance = m.red === team.key ? "red" : "blue";
-            const other: Alliance = alliance === "red" ? "blue" : "red";
-            const result = !m.score ? null : m.score.winner === "tie" ? "Tied" : m.score.winner === alliance ? "Won" : "Lost";
+            const [own, other]: Alliance[] = m.red === team.key ? ["red", "blue"] : ["blue", "red"];
             return (
               <li key={m.number} className="flex items-center justify-between gap-3 border-t py-2.5 text-[15px]" style={{ borderColor: "var(--line)" }}>
                 <span>
                   <span className="readout font-semibold">{m.number}</span>
                   <span className="readout ml-2 text-sm" style={{ color: "var(--muted)" }}>{m.time}</span>
-                  <span className="ml-3">vs <span className="readout font-semibold">{LIVE_TEAMS[m[other]]}</span></span>
+                  <span className="ml-3">with <span className="readout font-semibold">{LIVE_TEAMS[m[other]]}</span></span>
                 </span>
                 <span style={{ color: m.score ? undefined : "var(--muted)" }}>
                   {m.score ? (
-                    <><strong>{result}</strong> <span className="readout ml-1">{m.score[alliance]}–{m.score[other]}</span></>
+                    <><span className="readout mr-2 text-sm" style={{ color: "var(--muted)" }}>{m.score[own]} + {m.score[other]}</span> <strong className="readout">{m.score.combined}</strong></>
                   ) : m.status === "playing" ? "Playing now" : "Upcoming"}
                 </span>
               </li>
