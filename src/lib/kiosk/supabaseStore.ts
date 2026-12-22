@@ -42,7 +42,7 @@ function q(value: string): string {
   return encodeURIComponent(value);
 }
 
-async function rest(path: string, init: RequestInit = {}): Promise<unknown> {
+export async function rest(path: string, init: RequestInit = {}): Promise<unknown> {
   const cfg = config();
   if (!cfg) throw new Error("Supabase is not configured.");
 

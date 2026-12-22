@@ -57,7 +57,8 @@ export function HostedEventSection() {
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button href="/contact" size="lg">Ask us about it</Button>
+            <Button href="/live" size="lg">See live scores</Button>
+            <Button href="/contact" size="lg" variant="secondary">Ask us about it</Button>
             <Button href={hostedEventCalendarHref()} size="lg" variant="secondary" external>
               Add to calendar
             </Button>
