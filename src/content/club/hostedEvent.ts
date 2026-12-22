@@ -18,10 +18,10 @@ export const hostedEvent = {
   /** Shown as written; the instants below are what the code compares against. */
   dateLabel: "Tuesday, December 22, 2026",
   shortDateLabel: "Tue, Dec 22",
-  timeLabel: "2:00–4:00 PM",
-  /** Calgary is on MST (UTC−7) in December. */
-  startsAt: "2026-12-22T14:00:00-07:00",
-  endsAt: "2026-12-22T16:00:00-07:00",
+  timeLabel: "2:30–4:30 PM",
+  /** Alberta stopped changing its clocks in 2026 and stays on UTC−6 all year. */
+  startsAt: "2026-12-22T14:30:00-06:00",
+  endsAt: "2026-12-22T16:30:00-06:00",
 
   venue: "Dalhousie Community Centre",
   address: "5432 Dalhart Road NW, Calgary, AB T3A 1V6",
@@ -32,12 +32,12 @@ export const hostedEvent = {
   ],
 
   flyer: {
-    src: "/events/vex-iq-tournament-2026-12-22-dalhousie.jpg",
+    src: "/events/vex-iq-tournament-2026-12-22-230pm.jpg",
     width: 1086,
     height: 1448,
     alt:
       "Flyer for the VEX IQ Robotics Tournament hosted by VexKan Robotics Club and Ecssen Career School: " +
-      "Tuesday, December 22, 2026, 2:00–4:00 PM at Dalhousie Community Centre, 5432 Dalhart Road NW, Calgary. " +
+      "Tuesday, December 22, 2026, 2:30–4:30 PM at Dalhousie Community Centre, 5432 Dalhart Road NW, Calgary. " +
       "Open to Grades 1–12. Beginners welcome!",
   },
 

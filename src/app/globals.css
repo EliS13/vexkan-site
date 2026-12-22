@@ -42,6 +42,12 @@
   --purple-on-dark: #f0844e;
   --teal-on-dark: #4fbf85;
   --amber-on-dark: #e0a93b;
+
+  /* Red and blue teams on /live. The fills hold white text; the tints hold the fill as text. */
+  --alliance-red: #b3261e;
+  --alliance-red-bg: #fbe9e7;
+  --alliance-blue: #1c5a9c;
+  --alliance-blue-bg: #e6eff8;
 }
 
 @theme inline {
