@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AdminTabs, Alert, PasscodeForm } from "@/components/club/AdminShell";
 import { SIGNUP_STATUSES, type Signup, type SignupStatus } from "@/lib/signups/signup";
 
 /** Everyone who has signed up, and the Excel list for each workshop and program. */
@@ -28,7 +29,6 @@ export function AdminDashboard() {
   const [state, setState] = useState<State>("loading");
   const [rows, setRows] = useState<Row[]>([]);
   const [target, setTarget] = useState("all");
-  const [passcode, setPasscode] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -72,53 +72,9 @@ export function AdminDashboard() {
     );
   }
 
-  const alert = error && (
-    <p
-      role="alert"
-      className="mt-5 rounded-lg px-4 py-3 text-sm"
-      style={{ background: "var(--amber-bg)", color: "var(--amber-text)" }}
-    >
-      {error}
-    </p>
-  );
-
   if (state === "loading") return <p className="text-muted">Loading…</p>;
 
-  if (state === "locked") {
-    return (
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const res = await send({ action: "unlock", passcode }).catch(() => null);
-          if (!res) return setError("Check your connection and try again.");
-          if (!res.ok) return setError(await errorFrom(res));
-          setPasscode("");
-          await load();
-        }}
-        className="max-w-sm"
-      >
-        <label htmlFor="passcode" className="text-sm font-medium">Passcode</label>
-        <input
-          id="passcode"
-          type="password"
-          required
-          autoComplete="current-password"
-          value={passcode}
-          onChange={(e) => setPasscode(e.target.value)}
-          className="mt-1.5 w-full rounded-lg border px-3.5 py-2.5 text-base"
-          style={BOX}
-        />
-        <button
-          type="submit"
-          className="mt-4 rounded-lg px-5 py-2.5 text-sm font-semibold text-white"
-          style={{ background: "var(--purple)" }}
-        >
-          Open sign-ups
-        </button>
-        {alert}
-      </form>
-    );
-  }
+  if (state === "locked") return <PasscodeForm onUnlocked={() => void load()} />;
 
   const targets = [...new Map(rows.map((r) => [targetOf(r), r])).values()];
   const chosen = targets.find((r) => targetOf(r) === target);
@@ -126,6 +82,7 @@ export function AdminDashboard() {
 
   return (
     <div>
+      <AdminTabs onLocked={() => { setRows([]); setState("locked"); }} />
       <div className="flex flex-wrap items-center gap-3">
         <select
           aria-label="Workshop or program"
@@ -154,18 +111,12 @@ export function AdminDashboard() {
         <button onClick={() => void load()} className="rounded-lg border px-4 py-2 text-sm font-semibold" style={BOX}>
           Refresh
         </button>
-        <button
-          onClick={() => void change({ action: "lock" }, () => { setRows([]); setState("locked"); })}
-          className="ml-auto text-sm font-semibold underline"
-        >
-          Lock
-        </button>
       </div>
       {!chosen && rows.length > 0 && (
         <p className="mt-3 text-sm text-muted">Choose a workshop or program to download its Excel list.</p>
       )}
 
-      {alert}
+      {error && <Alert>{error}</Alert>}
       {rows.length === 0 && !error && <p className="mt-10 text-muted">No sign-ups yet.</p>}
 
       {shown.length > 0 && (

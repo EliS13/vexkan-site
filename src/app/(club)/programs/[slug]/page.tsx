@@ -8,7 +8,7 @@ import { Card } from "@/components/club/Card";
 import { Button } from "@/components/club/Button";
 import { DetailRow } from "@/components/club/DetailRow";
 import { PhotoFrame } from "@/components/club/PhotoFrame";
-import { programPhotos } from "@/content/club/photos";
+import { sitePhotos } from "@/lib/photos/sitePhotos";
 import { WhatItCosts } from "@/components/club/WhatItCosts";
 import { SignupForm } from "@/components/club/SignupForm";
 import { signupsAreConfigured } from "@/lib/signups/deliver";
@@ -17,13 +17,13 @@ export function generateStaticParams() {
   return programSlugs().map((slug) => ({ slug }));
 }
 
-// All valid slugs are known at build time via generateStaticParams above.
-// Without this, a slug that isn't one of the eight still gets routed here
-// and notFound() has to fall back to Next's bare __next_error__ shell
-// (correct 404 status, but no club chrome and no heading without JS). With
-// dynamicParams disabled, an unknown slug never reaches this component at
-// all — Next serves the route group's real not-found page instead.
-export const dynamicParams = false;
+/*
+ * Every valid slug is built ahead of time, so `dynamicParams = false` looks
+ * right here, and it used to be set. It must stay off: with it, refreshing
+ * these pages after a photo is changed at /admin/photos turns every one of them
+ * into a 404 (seen on Next 16.2.10, "NoFallbackError"). An unknown slug still
+ * answers 404, through notFound() below.
+ */
 
 export async function generateMetadata({
   params,
@@ -45,7 +45,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
   if (!program) notFound();
 
   const siblings = programsByTrack(program.track).filter((p) => p.slug !== program.slug);
-  const photo = programPhotos[program.slug];
+  const photo = (await sitePhotos())(`program-${program.slug}`)[0];
   /* Teams are chosen from the classes, so for those a form can only register interest. */
   const signupLabel = program.track === "iq-foundation" ? "Sign up" : "Register interest";
 

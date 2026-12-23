@@ -5,7 +5,7 @@ import { Section } from "@/components/club/Section";
 import { PhotoFrame } from "@/components/club/PhotoFrame";
 import { ProgramCard } from "@/components/club/ProgramCard";
 import { Slideshow } from "@/components/club/Slideshow";
-import { programPhotos, programsHeroPhoto, workshopPhotos } from "@/content/club/photos";
+import { sitePhotos } from "@/lib/photos/sitePhotos";
 
 export const metadata: Metadata = {
   title: `Programs, ${org.name}`,
@@ -13,7 +13,9 @@ export const metadata: Metadata = {
     "VEX IQ Foundation Classes from Grade 3, and VEX IQ and V5RC competition teams.",
 };
 
-export default function ProgramsPage() {
+export default async function ProgramsPage() {
+  const photos = await sitePhotos();
+
   return (
     <>
       <Section
@@ -22,7 +24,7 @@ export default function ProgramsPage() {
       >
         {/* One photograph of a class in session, before the descriptions of them. */}
         <PhotoFrame
-          photo={programsHeroPhoto}
+          photo={photos("programs-hero")[0]}
           ratio="wide"
           sizes="(max-width: 1152px) 100vw, 1100px"
           priority
@@ -34,7 +36,7 @@ export default function ProgramsPage() {
         <Section key={track} tone={i % 2 === 0 ? "surface" : "default"} title={TRACK_LABELS[track]}>
           <div className="grid gap-5 sm:grid-cols-2">
             {programsByTrack(track).map((p) => (
-              <ProgramCard key={p.slug} program={p} photo={programPhotos[p.slug]} />
+              <ProgramCard key={p.slug} program={p} photo={photos(`program-${p.slug}`)[0]} />
             ))}
           </div>
         </Section>
@@ -48,7 +50,7 @@ export default function ProgramsPage() {
       <Section
         title="Most of it is building"
       >
-        <Slideshow photos={workshopPhotos} sizes="(max-width: 1152px) 100vw, 1100px" />
+        <Slideshow photos={photos("programs-building")} sizes="(max-width: 1152px) 100vw, 1100px" />
       </Section>
     </>
   );

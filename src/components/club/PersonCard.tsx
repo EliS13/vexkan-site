@@ -1,9 +1,9 @@
 import Image from "next/image";
 import type { Person } from "@/content/club/people";
-import { founderPhoto } from "@/content/club/photos";
+import type { Photo } from "@/content/club/photos";
 import { Card } from "./Card";
 
-export function PersonCard({ person }: { person: Person }) {
+export function PersonCard({ person, photo }: { person: Person; photo: Photo }) {
   return (
     <Card className="lift-hover">
       <div className="flex items-center gap-5">
@@ -21,8 +21,8 @@ export function PersonCard({ person }: { person: Person }) {
            * shoulders shot cuts the face in half.
            */}
           <Image
-            src={founderPhoto.src}
-            alt={founderPhoto.alt}
+            src={photo.src}
+            alt={photo.alt}
             fill
             sizes="80px"
             className="object-cover object-top"

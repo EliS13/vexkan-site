@@ -1,5 +1,9 @@
 # Where each photograph goes
 
+These are the photographs the site ships with. The club can change most of them
+at `/admin/photos`, and a change there wins over this folder. A new place for a
+photograph needs an entry in `src/lib/photos/slots.ts` to be changeable.
+
 The club's own rules. Apply these when placing anything from
 `/Users/eliseeliger/Downloads/Photos VexKan/`.
 
