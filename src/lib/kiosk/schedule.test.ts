@@ -12,10 +12,10 @@ import {
 import type { Group } from "./types";
 
 /**
- * Instants are written in UTC and asserted in club time. Alberta is UTC-6 in
- * summer and UTC-7 in winter, so the two fixtures below deliberately sit on
- * either side of the change: if the timezone handling ever regresses to naive
- * arithmetic, one of them breaks.
+ * Instants are written in UTC and asserted in club time. Alberta was UTC-7 in
+ * January 2026 and has been UTC-6 since that March, for good, so the two
+ * fixtures below deliberately sit on either side of the change: if the timezone
+ * handling ever regresses to naive arithmetic, one of them breaks.
  */
 const TUE_1628_MDT = Date.parse("2026-08-18T22:28:00.000Z"); // Tue 16:28 in Edmonton (UTC-6)
 const TUE_1700_MDT = Date.parse("2026-08-18T23:00:00.000Z"); // Tue 17:00
@@ -76,6 +76,20 @@ describe("clubTimeParts", () => {
   it("follows daylight saving rather than a fixed offset", () => {
     // Same wall-clock time, six months apart, one hour different in UTC.
     expect(clubTimeParts(TUE_1628_MST, CLUB_TIMEZONE)).toEqual({ weekday: TUE, minutes: 988 });
+  });
+
+  /*
+   * Alberta stopped changing its clocks on 2026-06-18 (tz release 2026c). The
+   * rule lives in Node's own timezone data, so when this fails it is the Node
+   * running the tests that is out of date, not the code.
+   */
+  it("stays on UTC-6 in winter from November 2026", () => {
+    const noon = (iso: string) => clubTimeParts(Date.parse(iso)).minutes;
+    const hint = `Node ${process.version} has tz data ${process.versions.tz}; 2026c or newer is needed`;
+
+    expect(noon("2026-01-24T19:00:00.000Z")).toBe(12 * 60); // UTC-7
+    expect(noon("2026-12-24T18:00:00.000Z"), hint).toBe(12 * 60); // UTC-6
+    expect(noon("2027-01-24T18:00:00.000Z"), hint).toBe(12 * 60); // UTC-6
   });
 });
 
