@@ -25,8 +25,8 @@ export type Photo = {
  * photograph, a band or a program card. The club leads on its members.
  */
 export const founderPhoto: Photo = {
-  src: "/photos/all/img-3589.jpg",
-  alt: "Eli Seeliger in a navy jacket outside the entrance to hall A1 at Mecha Mayhem.",
+  src: "/photos/all/founder.jpg",
+  alt: "Eli Seeliger smiling in a navy blazer, light blue shirt and tie.",
 };
 
 /* ---------------------------------------------------------------- Home --- */
