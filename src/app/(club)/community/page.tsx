@@ -9,7 +9,7 @@ import { Section } from "@/components/club/Section";
 import { Card } from "@/components/club/Card";
 import { Button } from "@/components/club/Button";
 import { PhotoFrame } from "@/components/club/PhotoFrame";
-import { communityPhoto } from "@/content/club/photos";
+import { sitePhotos } from "@/lib/photos/sitePhotos";
 import { WorkshopSignup } from "@/components/club/WorkshopSignup";
 import { signupsAreConfigured } from "@/lib/signups/deliver";
 import { WorkshopRequestForm } from "@/components/club/WorkshopRequestForm";
@@ -23,7 +23,8 @@ export const metadata: Metadata = {
 /** Often enough that the hosted event moves to the past section soon after it ends. */
 export const revalidate = 600;
 
-export default function CommunityPage() {
+export default async function CommunityPage() {
+  const photos = await sitePhotos();
   const eventIsUpcoming = !hostedEventIsOver();
   const pastEvents = pastHostedEvents();
 
@@ -42,7 +43,7 @@ export default function CommunityPage() {
               </Button>
             </div>
           </div>
-          <PhotoFrame photo={communityPhoto} sizes="(max-width: 1024px) 100vw, 45vw" priority />
+          <PhotoFrame photo={photos("services-top")[0]} sizes="(max-width: 1024px) 100vw, 45vw" priority />
         </div>
       </Section>
 

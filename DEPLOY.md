@@ -1,5 +1,9 @@
 # Deploying vexkan.ca
 
+> **DNS has moved to GoDaddy** (checked 2026-12-23: the nameservers are
+> `ns13` and `ns14.domaincontrol.com`). Where this file says to use
+> SiteGround's DNS zone editor, use GoDaddy's instead.
+
 ## What is there now
 
 | Thing | Where |
@@ -119,13 +123,12 @@ phone number instead.
 1. In the SQL editor of the kiosk's Supabase project (`SUPABASE_URL`), run
    `supabase/migrations/0006_signups.sql`.
 2. Add Resend to the Vercel project. In Resend, add the domain
-   `send.vexkan.ca` and create the DNS records it lists. They all belong to that
-   subdomain. Leave the `MX` and SPF records on `vexkan.ca` itself alone,
-   because those are the club's Microsoft mail.
+   `vexkan.ca` and create the DNS records it lists. Only add records: the `MX`
+   and SPF records already on `vexkan.ca` are the club's Microsoft mail.
 3. In Vercel's environment variables, for Production:
    - `RESEND_API_KEY`, if the integration has not already added it
-   - `SIGNUPS_FROM_EMAIL`, such as `VexKan sign-ups <signups@send.vexkan.ca>`
-   - `SIGNUPS_ADMIN_PASSCODE`, for the sign-ups page at `/admin`
+   - `SIGNUPS_FROM_EMAIL`, such as `VexKan sign-ups <signups@vexkan.ca>`
+   - `SIGNUPS_ADMIN_PASSCODE`, for the sign-ups and photos pages at `/admin`
 4. Redeploy.
 5. **LAUNCH GATE.** Confirm the public cannot read sign-ups:
 
@@ -142,6 +145,16 @@ phone number instead.
 
 A sign-up marked "Not emailed" at `/admin` was saved, but its email failed. The
 reason is in the Vercel logs.
+
+## Changing photos
+
+`/admin/photos` changes the photographs on the Home, Programs, About and
+Services pages. It uses the same passcode as `/admin`.
+
+Before it can save anything, run `supabase/migrations/0007_site_photos.sql` in
+the SQL editor of the kiosk's Supabase project. It adds one table and one
+private storage bucket. Until then the site shows its original photographs and
+the page says the photos could not be loaded.
 
 ## Live competition list
 

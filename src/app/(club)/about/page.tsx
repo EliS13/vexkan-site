@@ -7,7 +7,7 @@ import { Button } from "@/components/club/Button";
 import { PersonCard } from "@/components/club/PersonCard";
 import { Slideshow } from "@/components/club/Slideshow";
 import { PhotoFrame } from "@/components/club/PhotoFrame";
-import { aboutTablePhoto, worldsPhotos, worldsWeekPhotos } from "@/content/club/photos";
+import { sitePhotos } from "@/lib/photos/sitePhotos";
 
 export const metadata: Metadata = {
   title: `About, ${org.name}`,
@@ -21,7 +21,9 @@ const VALUES = [
   { title: "Compete, and keep going" },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const photos = await sitePhotos();
+
   return (
     <>
       <Section
@@ -36,7 +38,7 @@ export default function AboutPage() {
 
       <Section tone="surface" title="How the club actually looks">
         <div className="max-w-3xl">
-          <PhotoFrame photo={aboutTablePhoto} sizes="(max-width: 768px) 100vw, 768px" />
+          <PhotoFrame photo={photos("about-table")[0]} sizes="(max-width: 768px) 100vw, 768px" />
         </div>
       </Section>
 
@@ -58,7 +60,7 @@ export default function AboutPage() {
         tone="surface"
         title="At the World Championship"
       >
-        <Slideshow photos={worldsPhotos} sizes="(max-width: 1152px) 100vw, 1100px" />
+        <Slideshow photos={photos("about-worlds")} sizes="(max-width: 1152px) 100vw, 1100px" />
       </Section>
 
       {/*
@@ -69,7 +71,7 @@ export default function AboutPage() {
       <Section
         title="The rest of that week"
       >
-        <Slideshow photos={worldsWeekPhotos} sizes="(max-width: 1152px) 100vw, 1100px" />
+        <Slideshow photos={photos("about-week")} sizes="(max-width: 1152px) 100vw, 1100px" />
       </Section>
 
       {/*
@@ -79,7 +81,7 @@ export default function AboutPage() {
       <Section title="Student-founded, student-run">
         <div className="max-w-2xl">
           {people.map((p) => (
-            <PersonCard key={p.name} person={p} />
+            <PersonCard key={p.name} person={p} photo={photos("about-founder")[0]} />
           ))}
         </div>
       </Section>

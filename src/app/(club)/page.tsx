@@ -10,22 +10,7 @@ import { Scoreboard } from "@/components/club/Scoreboard";
 import { Slideshow } from "@/components/club/Slideshow";
 import { PhotoBand } from "@/components/club/PhotoBand";
 import { PhotoFrame } from "@/components/club/PhotoFrame";
-import {
-  awardPhotos,
-  certificatePhotos,
-  clubSpacePhotos,
-  competePhoto,
-  competePhotos,
-  competitionDayPhotos,
-  designAwardPhoto,
-  eventFloorPhotos,
-  homeBandPhoto,
-  homeClassPhotos,
-  homeHeroPhotos,
-  homeWorldsPhotos,
-  pitPhoto,
-  practicePhotos,
-} from "@/content/club/photos";
+import { sitePhotos } from "@/lib/photos/sitePhotos";
 import { inspireAward } from "@/content/club/events";
 import { AwardsCount, AwardsJourney } from "@/components/club/AwardsJourney";
 import {
@@ -75,7 +60,11 @@ const RESOURCES = [
 
 export default async function HomePage() {
   /* One round trip a day between them, not one per visitor. */
-  const [live, signature] = await Promise.all([fetchAlbertaEvents(), fetchSignatureEvents()]);
+  const [live, signature, photos] = await Promise.all([
+    fetchAlbertaEvents(),
+    fetchSignatureEvents(),
+    sitePhotos(),
+  ]);
 
   return (
     <>
@@ -104,7 +93,7 @@ export default async function HomePage() {
            * down the page and across the site instead of stacked in here.
            */}
           <Slideshow
-            photos={homeHeroPhotos}
+            photos={photos("home-hero")}
             fit="contain"
             ratio="4/3"
             sizes="(max-width: 1024px) 100vw, 760px"
@@ -140,7 +129,7 @@ export default async function HomePage() {
         </div>
       </Section>
 
-      <PhotoBand photo={homeBandPhoto} />
+      <PhotoBand photo={photos("home-band")[0]} />
 
       <Section
         id="what-we-run"
@@ -169,7 +158,7 @@ export default async function HomePage() {
 
         {/* The same three tracks again, as photographs rather than lists. */}
         <div className="mt-6 grid gap-5 sm:grid-cols-3">
-          {homeClassPhotos.map((photo) => (
+          {photos("home-classes").map((photo) => (
             <PhotoFrame key={photo.src} photo={photo} sizes="(max-width: 640px) 100vw, 33vw" />
           ))}
         </div>
@@ -193,7 +182,7 @@ export default async function HomePage() {
            * cut three holes in the dark band.
            */}
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
-            {homeWorldsPhotos.map((photo) => (
+            {photos("home-worlds").map((photo) => (
               <figure key={photo.src}>
                 <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
                   <Image
@@ -264,7 +253,7 @@ export default async function HomePage() {
         <div className="mt-12">
           <Slideshow
             fit="contain"
-            photos={[...awardPhotos, designAwardPhoto, ...certificatePhotos]}
+            photos={photos("home-awards")}
             sizes="(max-width: 1152px) 100vw, 1100px"
           />
         </div>
@@ -289,7 +278,7 @@ export default async function HomePage() {
         </div>
 
         <div className="mt-10 max-w-3xl">
-          <PhotoFrame photo={competePhoto} sizes="(max-width: 768px) 100vw, 768px" />
+          <PhotoFrame photo={photos("home-compete")[0]} sizes="(max-width: 768px) 100vw, 768px" />
         </div>
 
         {/*
@@ -300,7 +289,7 @@ export default async function HomePage() {
          */}
         <h3 className="mt-14 text-xl font-semibold">A competition weekend</h3>
         <div className="mt-8">
-          <Slideshow fit="contain" photos={competePhotos} sizes="(max-width: 1152px) 100vw, 1100px" />
+          <Slideshow fit="contain" photos={photos("home-compete-slides")} sizes="(max-width: 1152px) 100vw, 1100px" />
         </div>
       </Section>
 
@@ -323,7 +312,7 @@ export default async function HomePage() {
        */}
       <Section tone="surface" title="What competing looks like">
         <div className="max-w-3xl">
-          <PhotoFrame photo={pitPhoto} sizes="(max-width: 768px) 100vw, 768px" />
+          <PhotoFrame photo={photos("home-pit")[0]} sizes="(max-width: 768px) 100vw, 768px" />
         </div>
 
         {/*
@@ -335,7 +324,7 @@ export default async function HomePage() {
         <div className="mt-8">
           <Slideshow
             fit="contain"
-            photos={[...competitionDayPhotos, ...eventFloorPhotos]}
+            photos={photos("home-day")}
             sizes="(max-width: 1152px) 100vw, 1100px"
           />
         </div>
@@ -348,7 +337,7 @@ export default async function HomePage() {
         <div className="mt-8">
           <Slideshow
             fit="contain"
-            photos={[...practicePhotos, ...clubSpacePhotos]}
+            photos={photos("home-season")}
             sizes="(max-width: 1152px) 100vw, 1100px"
           />
         </div>
