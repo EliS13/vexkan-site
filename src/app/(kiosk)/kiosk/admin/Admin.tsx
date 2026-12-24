@@ -29,8 +29,17 @@ import type { Group, KioskState, Member } from "@/lib/kiosk/types";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export function Admin({ initial, initialNow }: { initial: KioskState; initialNow: number }) {
-  const [state, setState] = useState(initial);
+/** What the screen holds while locked: nothing. */
+const LOCKED: KioskState = { members: [], sessions: [], groups: [] };
+
+export function Admin() {
+  /*
+   * Starts empty and is filled by the reply to a correct passcode. Anything the
+   * page passed in instead would sit in its HTML, readable without one.
+   */
+  const [state, setState] = useState(LOCKED);
+  /** The server's clock as of the last reply. */
+  const [now, setNow] = useState(0);
   const [passcode, setPasscode] = useState("");
   /*
    * The passcode is entered once on the lock screen and kept in memory for the
@@ -67,8 +76,8 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
   const [endsAt, setEndsAt] = useState("18:00");
 
   const standings = useMemo(
-    () => orderGroups(state.groups, initialNow),
-    [state.groups, initialNow],
+    () => orderGroups(state.groups, now),
+    [state.groups, now],
   );
 
   const send = useCallback(
@@ -82,6 +91,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
       try {
         const body = await postJson<AdminReply>("/api/admin", { ...payload, passcode });
         setState({ members: body.members, sessions: body.sessions, groups: body.groups });
+        setNow(body.now);
       } catch (err) {
         setError(err instanceof Error ? err.message : "That did not save.");
       } finally {
@@ -97,6 +107,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
     try {
       const body = await postJson<AdminReply>("/api/admin", { action: "unlock", passcode });
       setState({ members: body.members, sessions: body.sessions, groups: body.groups });
+      setNow(body.now);
       setUnlocked(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That passcode is not right.");
@@ -190,6 +201,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
             onClick={() => {
               setUnlocked(false);
               setPasscode("");
+              setState(LOCKED);
             }}
             className="rounded-lg border-2 border-k-rule px-4 py-3 font-mono text-xs tracking-widest text-k-sketch uppercase"
           >
@@ -233,7 +245,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
         </p>
       )}
 
-      {tab === "analytics" && <Analytics state={state} now={initialNow} />}
+      {tab === "analytics" && <Analytics state={state} now={now} />}
 
       {tab === "roster" && (
       <>
@@ -410,7 +422,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
         <ul className="flex flex-col gap-2">
           {matching
             .map((member) => {
-              const here = isSignedIn(state.sessions, member.id, initialNow);
+              const here = isSignedIn(state.sessions, member.id, now);
               return (
                 <li
                   key={member.id}
@@ -507,7 +519,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
                   </button>
 
                   {visitsFor === member.id && (
-                    <Visits sessions={state.sessions} memberId={member.id} now={initialNow} />
+                    <Visits sessions={state.sessions} memberId={member.id} now={now} />
                   )}
                 </li>
               );
@@ -667,7 +679,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
         <MergeMembers
           member={mergingFrom}
           state={state}
-          now={initialNow}
+          now={now}
           busy={busy}
           onClose={() => setMergingFrom(null)}
           onMerge={(other) => {

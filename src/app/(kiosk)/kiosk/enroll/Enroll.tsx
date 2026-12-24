@@ -17,7 +17,6 @@ import { CaptureStack } from "../CaptureStack";
 import { Spinner, WORKING_BUTTON } from "../Spinner";
 import { useTapGuard } from "@/lib/kiosk/tapGuard";
 import { postJson, type EnrollReply } from "@/lib/kiosk/postJson";
-import type { KioskState } from "@/lib/kiosk/types";
 
 /**
  * How many angles each member is enrolled from. This is the single biggest
@@ -37,7 +36,7 @@ const PROMPTS = [
 
 type Shot = { descriptor: number[]; photo: string };
 
-export function Enroll({ initial }: { initial: KioskState }) {
+export function Enroll({ rosterCount }: { rosterCount: number }) {
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -47,7 +46,7 @@ export function Enroll({ initial }: { initial: KioskState }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
-  const [roster, setRoster] = useState(initial.members.length);
+  const [roster, setRoster] = useState(rosterCount);
   /* One capture per tap, greyed out until it lands. */
   const { pending: capturing, run: guarded } = useTapGuard();
 
