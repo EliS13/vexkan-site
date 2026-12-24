@@ -25,12 +25,25 @@ import { chooseMergeTarget } from "@/lib/kiosk/merge";
 import { postJson, type AdminReply } from "@/lib/kiosk/postJson";
 import { AddPhoto } from "./AddPhoto";
 import { FaceServerPanel } from "./FaceServerPanel";
+import { VisitLog } from "./VisitLog";
 import type { Group, KioskState, Member } from "@/lib/kiosk/types";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export function Admin({ initial, initialNow }: { initial: KioskState; initialNow: number }) {
-  const [state, setState] = useState(initial);
+const TABS = { roster: "Groups & roster", visits: "Visits", analytics: "Analytics" };
+type Tab = keyof typeof TABS;
+
+/** What the screen holds while locked: nothing. */
+const LOCKED: KioskState = { members: [], sessions: [], groups: [] };
+
+export function Admin() {
+  /*
+   * Starts empty and is filled by the reply to a correct passcode. Anything the
+   * page passed in instead would sit in its HTML, readable without one.
+   */
+  const [state, setState] = useState(LOCKED);
+  /** The server's clock as of the last reply. */
+  const [now, setNow] = useState(0);
   const [passcode, setPasscode] = useState("");
   /*
    * The passcode is entered once on the lock screen and kept in memory for the
@@ -38,7 +51,9 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
    * not outlive the tab on an iPad the whole club can pick up.
    */
   const [unlocked, setUnlocked] = useState(false);
-  const [tab, setTab] = useState<"roster" | "analytics">("roster");
+  const [tab, setTab] = useState<Tab>("roster");
+  /** Whose visits the Visits tab shows. Empty for everyone. */
+  const [logMember, setLogMember] = useState("");
   const [photoFor, setPhotoFor] = useState<Member | null>(null);
   /** Which row's menu is open. One at a time, so the list stays readable. */
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -67,8 +82,8 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
   const [endsAt, setEndsAt] = useState("18:00");
 
   const standings = useMemo(
-    () => orderGroups(state.groups, initialNow),
-    [state.groups, initialNow],
+    () => orderGroups(state.groups, now),
+    [state.groups, now],
   );
 
   const send = useCallback(
@@ -82,6 +97,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
       try {
         const body = await postJson<AdminReply>("/api/admin", { ...payload, passcode });
         setState({ members: body.members, sessions: body.sessions, groups: body.groups });
+        setNow(body.now);
       } catch (err) {
         setError(err instanceof Error ? err.message : "That did not save.");
       } finally {
@@ -97,6 +113,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
     try {
       const body = await postJson<AdminReply>("/api/admin", { action: "unlock", passcode });
       setState({ members: body.members, sessions: body.sessions, groups: body.groups });
+      setNow(body.now);
       setUnlocked(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That passcode is not right.");
@@ -190,6 +207,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
             onClick={() => {
               setUnlocked(false);
               setPasscode("");
+              setState(LOCKED);
             }}
             className="rounded-lg border-2 border-k-rule px-4 py-3 font-mono text-xs tracking-widest text-k-sketch uppercase"
           >
@@ -210,8 +228,8 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
         </div>
       </header>
 
-      <nav className="flex gap-2">
-        {(["roster", "analytics"] as const).map((t) => (
+      <nav className="flex flex-wrap gap-2">
+        {(Object.keys(TABS) as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -222,7 +240,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
                 : "border-k-rule bg-k-card text-k-sketch"
             }`}
           >
-            {t === "roster" ? "Groups & roster" : "Analytics"}
+            {TABS[t]}
           </button>
         ))}
       </nav>
@@ -233,7 +251,16 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
         </p>
       )}
 
-      {tab === "analytics" && <Analytics state={state} now={initialNow} />}
+      {tab === "visits" && (
+        <VisitLog
+          state={state}
+          now={now}
+          memberId={logMember}
+          onMemberChange={setLogMember}
+        />
+      )}
+
+      {tab === "analytics" && <Analytics state={state} now={now} />}
 
       {tab === "roster" && (
       <>
@@ -410,7 +437,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
         <ul className="flex flex-col gap-2">
           {matching
             .map((member) => {
-              const here = isSignedIn(state.sessions, member.id, initialNow);
+              const here = isSignedIn(state.sessions, member.id, now);
               return (
                 <li
                   key={member.id}
@@ -507,7 +534,17 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
                   </button>
 
                   {visitsFor === member.id && (
-                    <Visits sessions={state.sessions} memberId={member.id} now={initialNow} />
+                    <Visits
+                      sessions={state.sessions}
+                      memberId={member.id}
+                      now={now}
+                      onSeeAll={() => {
+                        setLogMember(member.id);
+                        setTab("visits");
+                        // The roster is long; the new tab starts at the top.
+                        window.scrollTo(0, 0);
+                      }}
+                    />
                   )}
                 </li>
               );
@@ -667,7 +704,7 @@ export function Admin({ initial, initialNow }: { initial: KioskState; initialNow
         <MergeMembers
           member={mergingFrom}
           state={state}
-          now={initialNow}
+          now={now}
           busy={busy}
           onClose={() => setMergingFrom(null)}
           onMerge={(other) => {
@@ -724,12 +761,15 @@ function Visits({
   sessions,
   memberId,
   now,
+  onSeeAll,
 }: {
   sessions: KioskState["sessions"];
   memberId: string;
   now: number;
+  onSeeAll: () => void;
 }) {
   const visits = recentVisits(sessions, memberId);
+  const total = sessions.filter((s) => s.memberId === memberId).length;
   if (visits.length === 0) {
     return (
       <p className="rounded-lg bg-k-paper px-3 py-2 font-mono text-[11px] text-k-sketch">
@@ -770,6 +810,16 @@ function Visits({
           </li>
         );
       })}
+      {total > visits.length && (
+        <li>
+          <button
+            onClick={onSeeAll}
+            className="min-h-[44px] w-full px-3 text-left font-mono text-[11px] text-k-bolt-ink underline underline-offset-4"
+          >
+            See all {total} visits
+          </button>
+        </li>
+      )}
     </ul>
   );
 }

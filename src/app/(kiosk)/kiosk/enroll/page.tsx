@@ -5,8 +5,6 @@ import { Enroll } from "./Enroll";
 export const dynamic = "force-dynamic";
 
 export default async function EnrollPage() {
-  const state = await getState();
-
   if (!isAdminGateConfigured()) {
     return (
       <div className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-4 p-8">
@@ -19,5 +17,10 @@ export default async function EnrollPage() {
     );
   }
 
-  return <Enroll initial={state} />;
+  /*
+   * The count and nothing else. This page opens for anybody, and whatever a
+   * client component is handed is written into its HTML.
+   */
+  const { members } = await getState();
+  return <Enroll rosterCount={members.length} />;
 }

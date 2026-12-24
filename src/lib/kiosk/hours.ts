@@ -372,6 +372,38 @@ export function recentVisits(sessions: Session[], memberId: string, limit = 5): 
     .slice(0, limit);
 }
 
+export type VisitDay = {
+  /** Club-local date, "2026-12-22". */
+  day: string;
+  visits: Session[];
+};
+
+/** Built once: a new formatter per row is what makes a long list slow. */
+const CLUB_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: CLUB_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * Every visit on record, newest first, under the club's date for it. Pass a
+ * member to see only theirs.
+ */
+export function visitsByDay(sessions: Session[], memberId?: string): VisitDay[] {
+  const days = new Map<string, Session[]>();
+  const newestFirst = sessions
+    .filter((s) => memberId === undefined || s.memberId === memberId)
+    .sort((a, b) => b.signedInAt.localeCompare(a.signedInAt));
+  for (const visit of newestFirst) {
+    const day = CLUB_DAY.format(Date.parse(visit.signedInAt));
+    const visits = days.get(day);
+    if (visits) visits.push(visit);
+    else days.set(day, [visit]);
+  }
+  return [...days].map(([day, visits]) => ({ day, visits }));
+}
+
 export function countSignedIn(members: Member[], sessions: Session[], now: number): number {
   // One pass over the open sessions instead of a scan per member.
   const open = new Set<string>();
