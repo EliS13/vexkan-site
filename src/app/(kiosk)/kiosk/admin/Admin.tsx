@@ -25,9 +25,13 @@ import { chooseMergeTarget } from "@/lib/kiosk/merge";
 import { postJson, type AdminReply } from "@/lib/kiosk/postJson";
 import { AddPhoto } from "./AddPhoto";
 import { FaceServerPanel } from "./FaceServerPanel";
+import { VisitLog } from "./VisitLog";
 import type { Group, KioskState, Member } from "@/lib/kiosk/types";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const TABS = { roster: "Groups & roster", visits: "Visits", analytics: "Analytics" };
+type Tab = keyof typeof TABS;
 
 /** What the screen holds while locked: nothing. */
 const LOCKED: KioskState = { members: [], sessions: [], groups: [] };
@@ -47,7 +51,9 @@ export function Admin() {
    * not outlive the tab on an iPad the whole club can pick up.
    */
   const [unlocked, setUnlocked] = useState(false);
-  const [tab, setTab] = useState<"roster" | "analytics">("roster");
+  const [tab, setTab] = useState<Tab>("roster");
+  /** Whose visits the Visits tab shows. Empty for everyone. */
+  const [logMember, setLogMember] = useState("");
   const [photoFor, setPhotoFor] = useState<Member | null>(null);
   /** Which row's menu is open. One at a time, so the list stays readable. */
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -222,8 +228,8 @@ export function Admin() {
         </div>
       </header>
 
-      <nav className="flex gap-2">
-        {(["roster", "analytics"] as const).map((t) => (
+      <nav className="flex flex-wrap gap-2">
+        {(Object.keys(TABS) as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -234,7 +240,7 @@ export function Admin() {
                 : "border-k-rule bg-k-card text-k-sketch"
             }`}
           >
-            {t === "roster" ? "Groups & roster" : "Analytics"}
+            {TABS[t]}
           </button>
         ))}
       </nav>
@@ -243,6 +249,15 @@ export function Admin() {
         <p role="alert" className="rounded-lg border-2 border-k-berry bg-k-berry/15 px-4 py-3 text-sm text-k-berry-ink">
           {error}
         </p>
+      )}
+
+      {tab === "visits" && (
+        <VisitLog
+          state={state}
+          now={now}
+          memberId={logMember}
+          onMemberChange={setLogMember}
+        />
       )}
 
       {tab === "analytics" && <Analytics state={state} now={now} />}
@@ -519,7 +534,17 @@ export function Admin() {
                   </button>
 
                   {visitsFor === member.id && (
-                    <Visits sessions={state.sessions} memberId={member.id} now={now} />
+                    <Visits
+                      sessions={state.sessions}
+                      memberId={member.id}
+                      now={now}
+                      onSeeAll={() => {
+                        setLogMember(member.id);
+                        setTab("visits");
+                        // The roster is long; the new tab starts at the top.
+                        window.scrollTo(0, 0);
+                      }}
+                    />
                   )}
                 </li>
               );
@@ -736,12 +761,15 @@ function Visits({
   sessions,
   memberId,
   now,
+  onSeeAll,
 }: {
   sessions: KioskState["sessions"];
   memberId: string;
   now: number;
+  onSeeAll: () => void;
 }) {
   const visits = recentVisits(sessions, memberId);
+  const total = sessions.filter((s) => s.memberId === memberId).length;
   if (visits.length === 0) {
     return (
       <p className="rounded-lg bg-k-paper px-3 py-2 font-mono text-[11px] text-k-sketch">
@@ -782,6 +810,16 @@ function Visits({
           </li>
         );
       })}
+      {total > visits.length && (
+        <li>
+          <button
+            onClick={onSeeAll}
+            className="min-h-[44px] w-full px-3 text-left font-mono text-[11px] text-k-bolt-ink underline underline-offset-4"
+          >
+            See all {total} visits
+          </button>
+        </li>
+      )}
     </ul>
   );
 }

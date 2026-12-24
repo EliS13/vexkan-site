@@ -25,6 +25,7 @@ import {
   sessionMs,
   standingFor,
   totalMsFor,
+  visitsByDay,
 } from "./hours";
 import type { Member, Session } from "./types";
 
@@ -382,6 +383,35 @@ describe("recentVisits", () => {
   it("includes an open session", () => {
     const s = [session("s1", "m1", "2026-06-01T18:00:00.000Z", null)];
     expect(recentVisits(s, "m1")).toHaveLength(1);
+  });
+});
+
+describe("visitsByDay", () => {
+  it("puts the newest day first, and the newest visit first within it", () => {
+    const s = [
+      session("s1", "m1", "2026-06-01T18:00:00.000Z", "2026-06-01T20:00:00.000Z"),
+      session("s2", "m2", "2026-06-03T18:00:00.000Z", "2026-06-03T20:00:00.000Z"),
+      session("s3", "m1", "2026-06-03T19:00:00.000Z", "2026-06-03T20:00:00.000Z"),
+    ];
+    expect(visitsByDay(s).map((d) => [d.day, d.visits.map((v) => v.id)])).toEqual([
+      ["2026-06-03", ["s3", "s2"]],
+      ["2026-06-01", ["s1"]],
+    ]);
+  });
+
+  it("files an evening visit under the club's date, not the next day in UTC", () => {
+    // 6:30pm on June 1 in Calgary is already June 2 in UTC.
+    const s = [session("s1", "m1", "2026-06-02T00:30:00.000Z", "2026-06-02T02:30:00.000Z")];
+    expect(visitsByDay(s)[0].day).toBe("2026-06-01");
+  });
+
+  it("keeps only the chosen member's visits, however many there are", () => {
+    const s = Array.from({ length: 12 }, (_, i) =>
+      session(`s${i}`, i % 2 ? "m2" : "m1", `2026-06-${10 + i}T18:00:00.000Z`),
+    );
+    const visits = visitsByDay(s, "m1").flatMap((d) => d.visits);
+    expect(visits).toHaveLength(6);
+    expect(visits.every((v) => v.memberId === "m1")).toBe(true);
   });
 });
 
