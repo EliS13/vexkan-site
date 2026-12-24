@@ -13,6 +13,7 @@
  * when one already exists for that member at that minute, so a re-run after a
  * partial failure fills the gaps rather than doubling anyone's hours.
  */
+import { requireCurrentAlbertaTime } from "./check-alberta-time.mjs";
 
 const [, , file, ...flags] = process.argv;
 const dryRun = flags.includes("--dry-run");
@@ -23,6 +24,7 @@ if (!file) fail("Pass the CSV path as the first argument.");
 if (!dryRun && (!URL_BASE || !KEY)) {
   fail("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, or pass --dry-run.");
 }
+requireCurrentAlbertaTime();
 
 function fail(message) {
   console.error(`\n  ${message}\n`);

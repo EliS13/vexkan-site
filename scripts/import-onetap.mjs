@@ -15,6 +15,7 @@
  * hours.
  */
 import { execFileSync } from "node:child_process";
+import { requireCurrentAlbertaTime } from "./check-alberta-time.mjs";
 
 const [, , file, ...flags] = process.argv;
 const dryRun = flags.includes("--dry-run");
@@ -25,6 +26,7 @@ if (!file) fail("Pass the .xlsx path as the first argument.");
 if (!dryRun && (!URL_BASE || !KEY)) {
   fail("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, or pass --dry-run.");
 }
+requireCurrentAlbertaTime();
 
 function fail(message) {
   console.error(`\n  ${message}\n`);
@@ -77,9 +79,9 @@ function parseStamp(text) {
 
   /*
    * The export has no timezone, and these are club-local wall clocks. Alberta
-   * is UTC-6 in summer and UTC-7 in winter, so the offset is derived per date
-   * rather than assumed — otherwise every session either side of the change
-   * lands an hour out.
+   * was UTC-7 in winter until 2026 and is UTC-6 the rest of the time, so the
+   * offset is derived per date rather than assumed — otherwise every session
+   * either side of a change lands an hour out.
    */
   const guess = Date.UTC(Number(year), MONTHS[mon], Number(day), hour, Number(minute));
   const offset = offsetMinutes(new Date(guess));

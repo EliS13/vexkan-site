@@ -28,6 +28,10 @@ npm install
 npm run dev
 ```
 
+Use Node 24.20 or newer, or 26.6 or newer if you are on 26. Earlier versions
+don't know that Alberta stopped changing its clocks in 2026, so they show winter
+times an hour early. `npm test` fails if yours is too old.
+
 ## Optional: turning on sign-in
 
 Everything works without an account. The notebook, season plan, and recent
