@@ -1,0 +1,229 @@
+/*
+ * A worksheet on paper: one US letter page, black on white.
+ *
+ * The sheet hangs off <body> and waits off-screen rather than at display:none,
+ * because it has to be laid out to be measured. PrintSheet shrinks the type
+ * until everything fits, and every size below is in em so it all follows.
+ *
+ * Lines are borders, not background images: browsers leave backgrounds out of
+ * a print unless someone finds the setting.
+ */
+.print-sheet {
+  position: fixed;
+  top: 0;
+  left: -200vw;
+  visibility: hidden;
+  pointer-events: none;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  width: 7.5in;
+  height: 9.85in;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+  font-family: var(--font-body), Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.3;
+}
+
+.print-sheet > * {
+  flex: 0 0 auto;
+}
+
+.ps-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  border-bottom: 2pt solid #000;
+  padding-bottom: 0.3em;
+}
+
+.ps-head strong {
+  font-size: 1.7em;
+  line-height: 1.1;
+}
+
+.ps-foot {
+  border-top: 0.75pt solid #000;
+  padding-top: 0.35em;
+  font-size: 0.75em;
+}
+
+.ps-fields {
+  display: flex;
+  gap: 1.5em;
+}
+
+.ps-field {
+  display: flex;
+  /* Basis auto, so a long label doesn't eat its own writing line. */
+  flex: 1 1 auto;
+  align-items: flex-end;
+  gap: 0.4em;
+  min-width: 0;
+}
+
+.ps-blank {
+  flex: 1 1 2em;
+  min-width: 2em;
+  min-height: 1.7em;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 0.75pt solid #000;
+  overflow-wrap: anywhere;
+}
+
+.ps-safety {
+  border: 1.25pt solid #000;
+  padding: 0.4em 0.6em;
+  font-weight: 700;
+}
+
+.ps-label {
+  font-weight: 700;
+}
+
+.ps-hint {
+  font-size: 0.85em;
+  color: #444;
+}
+
+.ps-boxes {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.75em;
+}
+
+.ps-boxed {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 0.75pt solid #000;
+  padding: 0.35em 0.6em 0.5em;
+}
+
+.ps-line {
+  flex: 1 0 1.75em;
+  border-bottom: 0.5pt solid #777;
+}
+
+.ps-draw {
+  flex: 1 0 8em;
+}
+
+/* No height of its own, so a tall photo takes the room that is going spare and no more. */
+.ps-photo {
+  flex: 1 1 8em;
+  min-height: 8em;
+  height: 0;
+  margin-top: 0.3em;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.ps-answer {
+  padding-top: 0.2em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ps-count {
+  font-size: 2em;
+  font-weight: 700;
+}
+
+.ps-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 1.6em;
+}
+
+.ps-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.ps-box {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  border: 1pt solid #000;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ps-table {
+  display: flex;
+  flex-direction: column;
+  border: 1pt solid #000;
+}
+
+.ps-row {
+  display: grid;
+  flex: 1 0 auto;
+}
+
+.ps-row + .ps-row {
+  border-top: 0.5pt solid #000;
+}
+
+.ps-row[data-head] {
+  flex: none;
+  border-bottom: 0.75pt solid #000;
+  font-weight: 700;
+}
+
+.ps-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 2.1em;
+  padding: 0.25em 0.5em;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ps-cell + .ps-cell {
+  border-left: 0.5pt solid #000;
+}
+
+.ps-table[data-tight] .ps-cell {
+  padding-inline: 0.3em;
+}
+
+.ps-named {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8em;
+}
+
+@media print {
+  html:has(> body > .print-sheet) {
+    height: auto;
+  }
+
+  body:has(> .print-sheet) {
+    display: block;
+    min-height: 0;
+    background: #fff;
+  }
+
+  body:has(> .print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+
+  .print-sheet {
+    position: static;
+    visibility: visible;
+    break-inside: avoid;
+  }
+}

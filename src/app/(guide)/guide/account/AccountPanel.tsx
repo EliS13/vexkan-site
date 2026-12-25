@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession, hydrateAll } from "@/lib/useSession";
 
@@ -16,22 +17,21 @@ export function AccountPanel() {
 
   if (!configured) {
     return (
-      <div className="rounded-xl border p-5" style={{ borderColor: "var(--line)" }}>
-        <p className="eyebrow text-[var(--muted)]">
-          Accounts are not switched on yet
+      <div className="rounded-xl border bg-surface p-5" style={{ borderColor: "var(--line)" }}>
+        <p className="text-lg leading-relaxed">
+          You don’t need an account. Worksheets, your notebook and your season plan all save in this browser as you
+          type.
         </p>
-        <p className="mt-2 text-[14px] leading-relaxed text-[var(--ink-body)]">
-          Everything still works. Your notebook, season plan, and recent questions save in this
-          browser, and the backup file on the notebook page moves them between computers.
-        </p>
-        <p className="mt-2 text-[13px] leading-relaxed text-muted">
-          To turn sign-in on, create a free Supabase project, run the SQL in{" "}
-          <code className="rounded bg-[#eae6e0] px-1 py-0.5 text-[12px]">
-            supabase/migrations/0001_init.sql
-          </code>
-          , then add your project URL and anon key to{" "}
-          <code className="rounded bg-[#eae6e0] px-1 py-0.5 text-[12px]">.env.local</code>. The
-          README has the exact steps.
+        <p className="mt-3 text-base leading-relaxed">
+          Using another device? Save a backup file on the{" "}
+          <Link href="/guide/worksheets#backup" className="inline-flex min-h-11 items-center font-semibold text-[var(--purple-text)] underline underline-offset-4">
+            worksheets page
+          </Link>{" "}
+          or the{" "}
+          <Link href="/guide/tools/notebook-template" className="inline-flex min-h-11 items-center font-semibold text-[var(--purple-text)] underline underline-offset-4">
+            notebook page
+          </Link>
+          , then open it there.
         </p>
       </div>
     );
@@ -97,7 +97,7 @@ export function AccountPanel() {
               setStatus(result.ok ? "Synced." : result.error ?? "Sync failed.");
             }}
             className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ background: "var(--teal)" }}
+            style={{ background: "var(--purple)" }}
           >
             Sync now
           </button>

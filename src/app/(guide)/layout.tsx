@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { ClubHeader } from "@/components/club/ClubHeader";
 import { ClubFooter } from "@/components/club/ClubFooter";
 import { GuideNav } from "@/components/GuideNav";
+import { book } from "@/content/book/book";
 
 export const metadata: Metadata = {
-  title: "Built to Compete — A VEX Robotics Field Guide",
+  title: "Built to Compete — Free worksheets, links and tools",
   description:
-    "Built to Compete by VexKan Robotics is now available. Calculators, an engineering notebook, and an assistant that gives you the next steps for VEX IQ and V5RC.",
+    "The free companion to Built to Compete by Eli Seeliger: 13 worksheets, every link in the book, a word list, and tools for VEX IQ and V5RC teams.",
 };
 
 /**
  * Resources share the club site's chrome, so following "Resources" from the
- * club never feels like landing on a different website. GuideNav adds the
- * section's own links underneath the club header.
+ * club never feels like landing on a different website. The colours, fonts and
+ * buttons are the club's too. All GuideNav adds is the section's own links
+ * underneath the club header.
  */
 export default function GuideLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,7 +24,7 @@ export default function GuideLayout({ children }: { children: React.ReactNode })
       <main id="main" className="flex-1">
         {children}
       </main>
-      <ClubFooter />
+      <ClubFooter notice={book.disclaimer} />
     </div>
   );
 }

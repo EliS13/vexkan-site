@@ -3,7 +3,8 @@ import Link from "next/link";
 import { org } from "@/content/club/org";
 import { programs } from "@/content/club/programs";
 
-export function ClubFooter() {
+/** `notice` is one more line of small print, for sections that need their own. */
+export function ClubFooter({ notice }: { notice?: string }) {
   return (
     <footer className="border-t bg-surface" style={{ borderColor: "var(--line)" }}>
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:grid-cols-2 lg:grid-cols-4">
@@ -74,6 +75,7 @@ export function ClubFooter() {
             </a>
             .
           </p>
+          {notice && <p className="mt-2">{notice}</p>}
         </div>
       </div>
     </footer>

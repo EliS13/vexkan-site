@@ -1,74 +1,108 @@
+import Link from "next/link";
+import { BookButton } from "@/components/book/BookButton";
+import { TryIt } from "@/components/book/TryIt";
 import { Button } from "@/components/club/Button";
+import { book } from "@/content/book/book";
+import { CHAPTERS } from "@/content/book/chapters";
 
-const FEATURES = [
-  {
-    title: "Interactive tools",
-    accent: "var(--teal)",
-    bg: "var(--teal-bg)",
-    text: "var(--teal-text)",
-    body: "A gear-ratio calculator, a mechanism decision picker, a season timeline, and a fillable engineering notebook, things a page can't do.",
-  },
-  {
-    title: "Ask",
-    accent: "var(--amber)",
-    bg: "var(--amber-bg)",
-    text: "var(--amber-text)",
-    body: "Describe what you are stuck on and get the short version plus your actual next steps, with links out to official VEX documentation.",
-  },
-];
+const inline =
+  "inline-flex min-h-11 items-center font-semibold text-[var(--purple-text)] underline underline-offset-4";
 
-export default function Home() {
+export default function GuideHome() {
   return (
-    <div>
-      <section className="relative overflow-hidden border-b" style={{ borderColor: "var(--line)" }}>
-        {/* The drafting surface the whole guide sits on. */}
-        <div className="tile-grid pointer-events-none absolute inset-0" aria-hidden="true" />
+    <>
+      {/* The club home page's hero. The book's QR code opens here, so the three things it promises come first. */}
+      <section className="tile-grid relative overflow-hidden border-b" style={{ borderColor: "var(--line)" }}>
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-24"
-          style={{ background: "linear-gradient(to bottom, transparent, var(--background))" }}
           aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(80% 60% at 22% 18%, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.35) 45%, rgba(244,242,239,0) 75%)",
+          }}
         />
-
-        <div className="relative mx-auto max-w-6xl px-5 py-16 sm:py-24">
-          <h1 className="max-w-3xl font-serif text-[2.6rem] font-bold leading-[1.03] tracking-[-0.03em] text-foreground sm:text-6xl">
-            Built to
-            <br />
-            Compete
+        <div className="relative mx-auto max-w-6xl px-5 py-12 sm:py-24">
+          <h1 className="text-[clamp(2.75rem,7vw,4.5rem)] font-bold leading-[0.98] tracking-[-0.035em]">
+            {book.title}
           </h1>
-
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Button href="/guide/tools" size="lg">Open the tools</Button>
-            <Button href="/guide/ask" size="lg" variant="secondary">Ask for next steps</Button>
+          <p className="club-lead mt-5 max-w-xl">
+            Free worksheets, links and tools to go with the book by {book.author}.
+          </p>
+          <nav aria-label="Start here" className="mt-8">
+            <ul className="flex flex-wrap gap-3">
+              <li className="flex">
+                <Button href="/guide/worksheets" size="lg">Worksheets</Button>
+              </li>
+              <li className="flex">
+                <Button href="/guide/links" size="lg" variant="secondary">Links</Button>
+              </li>
+              <li className="flex">
+                <Button href="/guide/tools" size="lg" variant="secondary">Tools</Button>
+              </li>
+            </ul>
+          </nav>
+          <div className="mt-3">
+            <BookButton size="lg" />
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-14">
-        <div className="grid gap-5 sm:grid-cols-2">
-          {FEATURES.map((f) => (
-            <div
-              key={f.title}
-              className="rounded-xl border bg-surface p-5"
+      <section style={{ background: "var(--purple-bg)" }}>
+        <ul className="mx-auto flex max-w-6xl flex-col px-5 py-4 sm:flex-row sm:gap-10">
+          <li>
+            Stuck on something?{" "}
+            <Link href="/guide/ask" className={inline}>
+              Ask for next steps
+            </Link>
+          </li>
+          <li>
+            Don’t know a word?{" "}
+            <Link href="/guide/words" className={inline}>
+              Look it up
+            </Link>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="inside" className="py-16 sm:py-20" style={{ background: "var(--surface)" }}>
+        <div className="mx-auto max-w-6xl px-5">
+          <h2 id="inside" className="text-3xl font-semibold sm:text-4xl">
+            What’s in the book
+          </h2>
+          {CHAPTERS.map((c) => (
+            <article
+              key={c.id}
+              id={c.id}
+              className="mt-10 grid scroll-mt-24 gap-x-6 border-t pt-10 sm:grid-cols-[4rem_1fr]"
               style={{ borderColor: "var(--line)" }}
             >
-              <span className="eyebrow" style={{ color: f.text }}>
-                {f.title}
-              </span>
-            </div>
+              {/* The printed chapter number. */}
+              <p
+                aria-hidden="true"
+                className="font-serif text-4xl font-bold leading-none sm:text-5xl"
+                style={{ color: "var(--purple)" }}
+              >
+                {c.number}
+              </p>
+              <div className="max-w-2xl space-y-4">
+                <h3 className="text-2xl font-semibold leading-tight">
+                  {c.number && <span className="sr-only">Chapter {c.number}: </span>}
+                  {c.id === "opening" && "Opening: "}
+                  {c.title}
+                </h3>
+                <p className="club-lead">{c.intro}</p>
+                <TryIt sheets={c.sheets} />
+                <p className="text-[var(--ink-body)]">
+                  The full story is in <em>{book.title}</em>.
+                </p>
+                <p>
+                  <BookButton />
+                </p>
+              </div>
+            </article>
           ))}
         </div>
       </section>
-
-      <section className="mx-auto max-w-6xl px-5 pb-20">
-        <div
-          className="rounded-xl border bg-surface p-8 text-center sm:p-12"
-          style={{ borderColor: "var(--line)" }}
-        >
-          <h2 className="font-serif text-3xl font-semibold tracking-[-0.02em] text-foreground">
-            Built to Compete is now available
-          </h2>
-        </div>
-      </section>
-    </div>
+    </>
   );
 }

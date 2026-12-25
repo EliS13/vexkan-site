@@ -18,6 +18,8 @@
   --line: #e3ded7;
   --neutral-bg: #f1eee9;
   --neutral-text: #5a544d;
+  /* The outline of a box you type in. 3:1 on white and on the page, so it looks like a box. */
+  --field-line: #8b847c;
 
   /* Design and decisions, and the brand */
   --purple: #cc4a16;

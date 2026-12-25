@@ -4,9 +4,13 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { GUIDANCE, matchGuidance } from "@/content/guidance";
 import { sourcesFor, generalSourcesFor, Program, SourceKind } from "@/content/sources";
+import { bookFor, matchBook } from "@/content/book/helper";
+import { BookAnswer } from "@/components/book/BookAnswer";
+import { ActionButton, buttonLook } from "@/components/club/Button";
 import { getStore } from "@/lib/stores";
 
 const questionStore = getStore("recentQuestions");
+const toolLink = buttonLook();
 
 const KIND_STYLE: Record<SourceKind, { label: string; bg: string; text: string }> = {
   official: { label: "Official", bg: "var(--teal-bg)", text: "var(--teal-text)" },
@@ -16,6 +20,8 @@ const KIND_STYLE: Record<SourceKind, { label: string; bg: string; text: string }
 };
 
 const EXAMPLES = [
+  "our auto keeps missing",
+  "why does our robot jam",
   "what intake should we build",
   "how do we pick a gear ratio",
   "is a PTO worth it",
@@ -64,6 +70,8 @@ export function AskTheBook() {
   }
 
   const hasAnswer = Boolean(guidance);
+  /* Questions about jams, auto or Worlds have no written answer, but the book has a sheet for them. */
+  const pointer = guidance ? bookFor(guidance.id) : matchBook(submitted);
 
   // Everything tied to this topic, on-topic first and general references excluded.
   const topicSources = guidance
@@ -112,7 +120,7 @@ export function AskTheBook() {
           <button
             key={p}
             onClick={() => setProgram(p)}
-            className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+            className="min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors"
             style={
               program === p
                 ? { background: "var(--purple)", color: "white" }
@@ -136,35 +144,44 @@ export function AskTheBook() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ask what to do next, e.g. what intake should we build?"
-          className="w-full rounded-lg border px-4 py-3 text-sm"
-          style={{ borderColor: "var(--line)" }}
+          className="w-full min-w-0 rounded-lg border bg-surface px-3.5 py-2.5 text-base"
+          style={{ borderColor: "var(--field-line)" }}
         />
-        <button
-          type="submit"
-          className="shrink-0 rounded-lg px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-          style={{ background: "var(--amber)" }}
-        >
+        <ActionButton type="submit" className="shrink-0">
           Ask
-        </button>
+        </ActionButton>
       </form>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {EXAMPLES.map((ex) => (
-          <button
-            key={ex}
-            onClick={() => run(ex)}
-            className="rounded-lg border px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-[#cdc6bf]"
-            style={{ borderColor: "var(--line)" }}
-          >
-            {ex}
-          </button>
-        ))}
-      </div>
+      {/* Gone once something is asked, so on a phone the answer is what comes next. */}
+      {!submitted && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {EXAMPLES.map((ex) => (
+            <button
+              key={ex}
+              onClick={() => run(ex)}
+              className="min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium text-muted transition-colors hover:border-[#cdc6bf]"
+              style={{ borderColor: "var(--line)" }}
+            >
+              {ex}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {submitted && !hasAnswer && (
-        <p className="mt-8 text-sm text-muted">
-          Nothing matched that closely.
-        </p>
+      {submitted.trim() && !hasAnswer && (
+        <div className="mt-8" role="status">
+          {pointer ? (
+            <BookAnswer pointer={pointer} />
+          ) : (
+            <p className="text-base leading-relaxed">
+              We don’t have an answer for that one. Try fewer words, pick a topic below, or{" "}
+              <Link href="/guide/worksheets" className="font-semibold text-[var(--purple-text)] underline underline-offset-4">
+                find a worksheet
+              </Link>
+              .
+            </p>
+          )}
+        </div>
       )}
 
       {guidance && (
@@ -203,13 +220,15 @@ export function AskTheBook() {
             {guidance.toolHref && (
               <Link
                 href={guidance.toolHref}
-                className="mt-4 inline-block rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                style={{ background: "var(--teal)" }}
+                className={`${toolLink.className} mt-4 min-h-11`}
+                style={toolLink.style}
               >
                 {guidance.toolLabel} →
               </Link>
             )}
           </div>
+
+          {pointer && <BookAnswer pointer={pointer} />}
 
           <div className="rounded-xl border bg-surface p-5" style={{ borderColor: "var(--line)" }}>
             <p className="eyebrow text-[var(--muted)]">
@@ -223,7 +242,7 @@ export function AskTheBook() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm font-medium underline"
-                    style={{ color: "var(--teal-text)" }}
+                    style={{ color: "var(--purple-text)" }}
                   >
                     {src.name} ↗
                   </a>
@@ -239,13 +258,9 @@ export function AskTheBook() {
 
             {moreSources.length > 0 && (
               <>
-                <button
-                  onClick={() => setShowAll((v) => !v)}
-                  className="mt-3 rounded-lg border px-3.5 py-2 text-xs font-semibold text-[var(--ink-body)] transition-colors hover:bg-[#efece7]"
-                  style={{ borderColor: "var(--line)" }}
-                >
+                <ActionButton variant="secondary" className="mt-3" onClick={() => setShowAll((v) => !v)}>
                   {showAll ? "Hide extra resources" : `More videos and forums on this (${moreSources.length})`}
-                </button>
+                </ActionButton>
 
                 {showAll && (
                   <ul
@@ -259,7 +274,7 @@ export function AskTheBook() {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-[13px] font-medium underline"
-                          style={{ color: "var(--teal-text)" }}
+                          style={{ color: "var(--purple-text)" }}
                         >
                           {src.name} ↗
                         </a>
@@ -289,7 +304,7 @@ export function AskTheBook() {
               <button
                 key={r.id}
                 onClick={() => run(r.q)}
-                className="rounded-lg border px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-[#cdc6bf]"
+                className="min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium text-muted transition-colors hover:border-[#cdc6bf]"
                 style={{ borderColor: "var(--line)" }}
               >
                 {r.q}
@@ -299,7 +314,7 @@ export function AskTheBook() {
         </div>
       )}
 
-      {!submitted && (
+      {!hasAnswer && (
         <div className="mt-8 rounded-xl border p-5" style={{ borderColor: "var(--line)" }}>
           <p className="eyebrow text-[var(--muted)]">
             What this can help with
@@ -309,7 +324,7 @@ export function AskTheBook() {
               <button
                 key={g.id}
                 onClick={() => run(g.title)}
-                className="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+                className="min-h-11 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors"
                 style={{ background: "var(--purple-bg)", color: "var(--purple-text)" }}
               >
                 {g.title}
@@ -332,7 +347,7 @@ export function AskTheBook() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[13px] font-medium underline"
-                  style={{ color: "var(--teal-text)" }}
+                  style={{ color: "var(--purple-text)" }}
                 >
                   {src.name} ↗
                 </a>

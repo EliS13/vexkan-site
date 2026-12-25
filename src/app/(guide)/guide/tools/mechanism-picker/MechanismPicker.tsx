@@ -251,7 +251,7 @@ export function MechanismPicker() {
             <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--ink-body)]">{OUTTAKE_NOTE}</p>
           </div>
 
-          <button onClick={reset} className="text-xs font-semibold underline" style={{ color: "var(--teal-text)" }}>
+          <button onClick={reset} className="text-xs font-semibold underline" style={{ color: "var(--purple-text)" }}>
             Start over
           </button>
         </div>
