@@ -21,6 +21,17 @@ For content the club hasn't published yet, see
 [`src/content/club/TODO.md`](src/content/club/TODO.md). For taking the club
 site live at vexkan.ca, see [`DEPLOY.md`](DEPLOY.md).
 
+## The book
+
+`/guide` is printed in *Built to Compete* as a QR code. Never rename or redirect it.
+
+- **Buy link:** paste it into `BOOK_URL` in `src/content/book/book.ts`. Until
+  then every "Get the book" button says "coming soon".
+- **Worksheets, links, words and chapter intros** are data in `src/content/book`.
+  Changing a worksheet's block ids or row order loses answers people have saved.
+- **Worksheet answers** stay in the visitor's browser. They are never synced, even
+  with sign-in switched on.
+
 ## Running it
 
 ```bash
@@ -68,6 +79,8 @@ and past questions. Signing out leaves everything on the device untouched.
 - `src/content` — guide chapters, diagrams metadata, sources, guidance topics, part specs
 - `src/components/club` — club site components (cards, hero art, registration form)
 - `src/components/diagrams` — hand-built SVG figures, one per chapter topic
+- `src/app/(guide)/guide/ask/coach` — the AI coach, off until its key and code are set. Its rules are in
+  `src/lib/coach/prompt.ts`; setup is under "AI coach" in `DEPLOY.md`
 - `src/app/(guide)/guide/tools` — gear ratio calculator, mechanism picker, notebook, season planner
 - `src/lib` — export helpers (Docs, Slides, Markdown, ICS), storage, Supabase
 - `supabase/migrations` — database schema and row level security
