@@ -238,7 +238,7 @@ export function SeasonPlanner() {
                     flash("Calendar file downloaded.");
                   }}
                   className="rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-                  style={{ background: "var(--teal)" }}
+                  style={{ background: "var(--purple)" }}
                 >
                   Add to Google Calendar
                 </button>

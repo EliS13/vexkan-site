@@ -246,7 +246,7 @@ export function NotebookTemplate() {
               accept="image/*"
               multiple
               onChange={onPickImages}
-              className="mt-2 block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white"
+              className="mt-2 block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:px-3 file:py-2 file:text-xs file:font-semibold file:bg-[var(--purple)] file:text-white"
               style={{ colorScheme: "light" }}
             />
             {(draft.images ?? []).length > 0 && (
@@ -313,7 +313,7 @@ export function NotebookTemplate() {
                     }
                   }}
                   className="rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-                  style={{ background: "var(--teal)" }}
+                  style={{ background: "var(--purple)" }}
                 >
                   Copy for Google Docs
                 </button>
@@ -327,8 +327,8 @@ export function NotebookTemplate() {
                       flash("Could not build the deck. Try the markdown export instead.");
                     }
                   }}
-                  className="rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-                  style={{ background: "var(--amber)" }}
+                  className="rounded-lg border bg-surface px-3.5 py-2 text-xs font-semibold text-foreground transition-opacity hover:opacity-90"
+                  style={{ borderColor: "var(--line)" }}
                 >
                   Slides deck, one slide per entry
                 </button>
